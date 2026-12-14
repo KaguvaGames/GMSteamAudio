@@ -1,0 +1,5 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder (phonon.dll etc. come from Valve's SDK zip at build time)

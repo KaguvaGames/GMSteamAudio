@@ -1,0 +1,359 @@
+[gml_api]
+module GMSteamAudio;
+
+// GMSteamAudio: spatial audio for GameMaker, powered by Steam Audio (Valve's open-source audio SDK, Apache 2.0).
+//
+// The extension runs its own audio engine (miniaudio) on its own threads: GameMaker's audio keeps working beside it
+// (music, UI), while the sounds you play here go through Steam Audio: HRTF / binaural rendering, distance
+// attenuation, air absorption, directivity (and, with a scene: occlusion, transmission, reflections, pathing).
+//
+// Units: positions are in your world units; steam_audio_set_units() says how many meters one unit is (default 1).
+// Axes: the extension never assumes an up axis. You give the listener's forward and up vectors; left-handed
+// worlds (GameMaker's default 3D camera: matrix_build_lookat + matrix_build_projection_perspective) are the default,
+// see steam_audio_set_left_handed().
+// Handles: sounds, sources and HRTFs are integers > 0. Functions that create something return the handle or a
+// negative SteamAudioError. Functions that change something return a SteamAudioError (Ok = 0).
+// Off-platform (HTML5 for now) every call returns undefined and does nothing.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+enum SteamAudioError : int32
+{
+    Ok = 0,
+    NotInitialized = -1,
+    AlreadyInitialized = -2,
+    DeviceFailed = -3,
+    SdkFailed = -4,
+    InvalidHandle = -5,
+    FileNotFound = -6,
+    DecodeFailed = -7,
+    InvalidArgument = -8,
+    Unsupported = -9,
+    Busy = -10
+}
+
+// How a source is placed in space
+[global, bind = typed_gml]
+enum SteamAudioSpatialize : int32
+{
+    Off = 0,       // plays as is (stereo stays stereo): music, UI
+    Panning = 1,   // amplitude panning between the speakers: cheap, no HRTF
+    Binaural = 2   // HRTF: true 3D on headphones (front / back / above / below)
+}
+
+[global, bind = typed_gml]
+enum SteamAudioHrtfInterpolation : int32
+{
+    Nearest = 0,   // cheapest
+    Bilinear = 1   // smoother for fast-moving sources, ~2x the CPU of nearest
+}
+
+// How loudness falls with distance
+[global, bind = typed_gml]
+enum SteamAudioDistanceModel : int32
+{
+    None = 0,      // no distance attenuation
+    Default = 1,   // Steam Audio's physical model: inverse distance, 1 inside 1 meter
+    Inverse = 2,   // inverse distance from min_distance (1 inside it)
+    Linear = 3     // 1 at min_distance, 0 at max_distance, a straight line between (game-style)
+}
+
+[global, bind = typed_gml]
+enum SteamAudioSourceState : int32
+{
+    Stopped = 0,
+    Playing = 1,
+    Paused = 2
+}
+
+// steam_audio_sound_from_pcm: sample format of the buffer
+[global, bind = typed_gml]
+enum SteamAudioPcmFormat : int32
+{
+    S16 = 0,       // signed 16-bit (buffer_s16), interleaved
+    F32 = 1        // 32-bit float (buffer_f32), interleaved
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Structs
+// ---------------------------------------------------------------------------------------------------------------------
+
+// steam_audio_init(settings): every field is optional
+[global]
+class `[[SteamAudioSettings]]` prototype Object
+{
+    // Output rate in Hz. Default 48000
+    [field, type_hint = `int32?`]
+    property sample_rate : gmval { get; set; }
+
+    // Samples per processing block. Smaller = less latency, more CPU. 256, 512 (default) or 1024
+    [field, type_hint = `int32?`]
+    property frame_size : gmval { get; set; }
+
+    // Output device index from steam_audio_device_name(), -1 = the system's default (default)
+    [field, type_hint = `int32?`]
+    property device : gmval { get; set; }
+
+    // How many sources can play at the same time. Default 64
+    [field, type_hint = `int32?`]
+    property max_sources : gmval { get; set; }
+}
+
+[global]
+class `[[SteamAudioStats]]` prototype Object
+{
+    [field] property sample_rate : int32 { get; set; }
+    [field] property frame_size : int32 { get; set; }
+    // Sources created / playing now
+    [field] property sources : int32 { get; set; }
+    [field] property sources_playing : int32 { get; set; }
+    [field] property sounds : int32 { get; set; }
+    // Audio thread: share of the time budget used by the last blocks (0..1; over 1 means glitches)
+    [field] property dsp_load : real { get; set; }
+    // Blocks the device asked for while none was ready (each one is an audible glitch)
+    [field] property underruns : int32 { get; set; }
+    // Output latency: processing block + device buffer, in milliseconds
+    [field] property latency_ms : real { get; set; }
+    // Simulation runs per second (direct paths)
+    [field] property simulation_rate : real { get; set; }
+}
+
+// What the simulation computed for a source last time (for debug overlays and tuning)
+[global]
+class `[[SteamAudioSourceInfo]]` prototype Object
+{
+    // Distance to the listener, in world units
+    [field] property distance : real { get; set; }
+    // Gain from distance attenuation (0..1)
+    [field] property distance_attenuation : real { get; set; }
+    // Gain from air absorption in the low, mid and high bands (0..1)
+    [field] property air_absorption_low : real { get; set; }
+    [field] property air_absorption_mid : real { get; set; }
+    [field] property air_absorption_high : real { get; set; }
+    // Gain from the source's directivity towards the listener (0..1)
+    [field] property directivity : real { get; set; }
+    // Direction of the source as the listener hears it (unit vector: x right, y up, z ahead)
+    [field] property direction_x : real { get; set; }
+    [field] property direction_y : real { get; set; }
+    [field] property direction_z : real { get; set; }
+    // Seconds played of the current sound
+    [field] property time : real { get; set; }
+    [field, type_hint = `SteamAudioSourceState`]
+    property state : gmval { get; set; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Engine
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Opens the output device and starts the engine. settings: a SteamAudioSettings struct or undefined.
+[global, bind = typed_gml, type_hint = `SteamAudioError`]
+function steam_audio_init([type_hint = `SteamAudioSettings?`] settings : gmval) : gmval;
+
+// Stops everything and frees all sounds, sources and HRTFs. Called by itself at game end
+[global, finish_fn, bind = typed_gml]
+function steam_audio_shutdown() : unit;
+
+[global, bind = typed_gml]
+function steam_audio_is_initialized() : bool;
+
+// The last error as text ("" when the last call worked)
+[global, bind = typed_gml]
+function steam_audio_last_error() : string;
+
+// "GMSteamAudio x.y.z (Steam Audio a.b.c)"
+[global, bind = typed_gml]
+function steam_audio_get_version() : string;
+
+[global, bind = typed_gml, type_hint = `SteamAudioStats`]
+function steam_audio_get_stats() : gmval;
+
+// Volume of everything the extension plays (0..1+). Default 1
+[global, bind = typed_gml]
+function steam_audio_set_master_volume(volume : real) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_get_master_volume() : real;
+
+// Pauses / resumes every source at once (the game lost focus, pause menu). The device keeps running
+[global, bind = typed_gml]
+function steam_audio_set_paused(paused : bool) : int32;
+
+// How many meters one world unit is (2D games: often 1 / 64 or so). Default 1
+[global, bind = typed_gml]
+function steam_audio_set_units(meters_per_unit : real) : int32;
+
+// true (default): left-handed world, as GameMaker's 3D camera. false: right-handed (OpenGL / most 3D tools)
+[global, bind = typed_gml]
+function steam_audio_set_left_handed(left_handed : bool) : int32;
+
+// ---- Output devices ----
+
+[global, bind = typed_gml]
+function steam_audio_device_count() : int32;
+
+[global, bind = typed_gml]
+function steam_audio_device_name(index : int32) : string;
+
+// Moves the output to another device (-1 = the system's default). Sources keep playing
+[global, bind = typed_gml]
+function steam_audio_device_set(index : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Listener
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+function steam_audio_listener_set_position(x : real, y : real, z : real) : int32;
+
+// forward: where the listener looks. up: the top of its head. Neither needs to be normalized
+[global, bind = typed_gml]
+function steam_audio_listener_set_orientation(forward_x : real, forward_y : real, forward_z : real, up_x : real, up_y : real, up_z : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// HRTF
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Loads a SOFA file (AES69) as a custom HRTF. volume: linear gain (1 = as is). normalize: RMS-normalize it so it
+// is as loud as the built-in one. Returns the HRTF handle or a negative SteamAudioError
+[global, bind = typed_gml]
+function steam_audio_hrtf_load_sofa(path : string, volume : real, normalize : bool) : int32;
+
+// The HRTF every binaural source uses. 0 = the built-in one (default)
+[global, bind = typed_gml]
+function steam_audio_hrtf_set(hrtf : int32) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_hrtf_get() : int32;
+
+// Frees a SOFA HRTF (the built-in one is used again if it was the current one)
+[global, bind = typed_gml]
+function steam_audio_hrtf_destroy(hrtf : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sounds (decoded audio data a source plays)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Decodes a whole file (WAV, OGG, MP3, FLAC) into memory, resampled to the engine's rate. Returns the sound handle or
+// a negative SteamAudioError. Android / iOS bundle files: use buffer_load + steam_audio_sound_decode
+[global, bind = typed_gml]
+function steam_audio_sound_load(path : string) : int32;
+
+// Same as steam_audio_sound_load, on a worker thread. callback(sound) gets the handle or a negative SteamAudioError
+[global, bind = typed_gml]
+function steam_audio_sound_load_async(path : string, callback : func) : int32;
+
+// Decodes an encoded file (WAV, OGG, MP3, FLAC) held in a buffer, e.g. from buffer_load
+[global, bind = typed_gml]
+function steam_audio_sound_decode([type_hint = buffer] data, offset : int32, size : int32) : int32;
+
+// Raw interleaved PCM in a buffer (procedural audio, recordings). channels: 1 or 2
+[global, bind = typed_gml]
+function steam_audio_sound_from_pcm([type_hint = buffer] data, offset : int32, frames : int32, channels : int32, sample_rate : int32, [type_hint = `SteamAudioPcmFormat`] format : gmval) : int32;
+
+// Frees a sound. Sources still playing it stop
+[global, bind = typed_gml]
+function steam_audio_sound_destroy(sound : int32) : int32;
+
+// Length in seconds
+[global, bind = typed_gml]
+function steam_audio_sound_get_length(sound : int32) : real;
+
+[global, bind = typed_gml]
+function steam_audio_sound_get_channels(sound : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sources (a sound playing at a place)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// A source that plays `sound` (0 = none yet). Starts stopped, binaural, at 0,0,0, distance model Default
+[global, bind = typed_gml]
+function steam_audio_source_create(sound : int32) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_destroy(source : int32) : int32;
+
+// Fire and forget: plays `sound` once at a position (binaural, default distance model) and frees the source at the end.
+// Returns the source handle (valid until the sound ends) or a negative SteamAudioError
+[global, bind = typed_gml]
+function steam_audio_play_at(sound : int32, x : real, y : real, z : real, volume : real) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_set_sound(source : int32, sound : int32) : int32;
+
+// Plays from the start (or from where it was paused)
+[global, bind = typed_gml]
+function steam_audio_source_play(source : int32) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_pause(source : int32) : int32;
+
+// Stops and rewinds
+[global, bind = typed_gml]
+function steam_audio_source_stop(source : int32) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_get_state(source : int32) : int32;
+
+// Called (once, on the next game frame) each time the source reaches the end of a non-looping sound: callback(source)
+[global, bind = typed_gml]
+function steam_audio_source_set_end_callback(source : int32, callback : func) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_set_position(source : int32, x : real, y : real, z : real) : int32;
+
+// Where the source faces (only matters with directivity). up: the source's up vector
+[global, bind = typed_gml]
+function steam_audio_source_set_orientation(source : int32, forward_x : real, forward_y : real, forward_z : real, up_x : real, up_y : real, up_z : real) : int32;
+
+// Linear gain (0..1+). Changes are smoothed over one block, so per-frame changes don't click
+[global, bind = typed_gml]
+function steam_audio_source_set_volume(source : int32, volume : real) : int32;
+
+// Playback speed and pitch together (0.1..4). 1 = normal
+[global, bind = typed_gml]
+function steam_audio_source_set_pitch(source : int32, pitch : real) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_set_loop(source : int32, loop : bool) : int32;
+
+// Seek, in seconds
+[global, bind = typed_gml]
+function steam_audio_source_set_time(source : int32, seconds : real) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_get_time(source : int32) : real;
+
+[global, bind = typed_gml]
+function steam_audio_source_set_spatialize(source : int32, [type_hint = `SteamAudioSpatialize`] mode : gmval) : int32;
+
+// 0 = not spatialized at all, 1 = fully (default). Between: a mix, e.g. for sources very close to the listener
+[global, bind = typed_gml]
+function steam_audio_source_set_spatial_blend(source : int32, blend : real) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_source_set_hrtf_interpolation(source : int32, [type_hint = `SteamAudioHrtfInterpolation`] mode : gmval) : int32;
+
+// min_distance / max_distance in world units (max_distance only matters for Linear)
+[global, bind = typed_gml]
+function steam_audio_source_set_distance_model(source : int32, [type_hint = `SteamAudioDistanceModel`] model : gmval, min_distance : real, max_distance : real) : int32;
+
+// Air absorbs high frequencies more than low ones over distance (far explosions sound duller). Default on
+[global, bind = typed_gml]
+function steam_audio_source_set_air_absorption(source : int32, enabled : bool) : int32;
+
+// Custom air absorption: exponential decay per meter in the low (< 800 Hz), mid (800 Hz - 8 kHz) and high (> 8 kHz)
+// bands. Negative values restore Steam Audio's physical model
+[global, bind = typed_gml]
+function steam_audio_source_set_air_absorption_coefficients(source : int32, low : real, mid : real, high : real) : int32;
+
+// Directivity: dipole_weight 0 = omnidirectional (default), 0.5 = cardioid, 1 = figure-eight; dipole_power sharpens it
+// (1..4). The source faces its orientation's forward vector
+[global, bind = typed_gml]
+function steam_audio_source_set_directivity(source : int32, dipole_weight : real, dipole_power : real) : int32;
+
+[global, bind = typed_gml, type_hint = `SteamAudioSourceInfo?`]
+function steam_audio_source_get_info(source : int32) : gmval;

@@ -293,7 +293,7 @@ function __GMNativeFunctionDispatcher(_handler, _decoders) constructor {
 function __ext_core_function_register(_callable, _dispatcher) {
 	var _map = __ext_core_function_map();
     
-    var _handle = int64(ptr(_callable));
+    var _handle = __ext_core_function_handle(_callable);
     var _ref = ds_map_find_value(_map, _handle);
     if (!is_undefined(_ref)) {
         // Already registered increase the refcount
@@ -348,6 +348,7 @@ function __ext_core_function_dispatch_calls(_handler, _decoders) {
 	    var _packet_start = buffer_tell(_buf);
 
 	    var _handle = buffer_read(_buf, buffer_u64);
+	    if (os_browser != browser_not_a_browser) _handle = real(_handle); // GMSensors patch: number keys on the web
 	    var _command = buffer_read(_buf, buffer_u8);
 
 	    if (EXT_CORE_DEBUG) show_debug_message($"PACKET start={_packet_start} handle={_handle} cmd={_command}");
@@ -391,3 +392,13 @@ function __ext_core_function_dispatch_calls(_handler, _decoders) {
 	return _released;
 }
 
+
+/// @desc web patch (tools/patch_extcore_web.pl, from GMSensors): a unique handle per registration.
+/// On HTML5 int64(ptr(<method>)) is 0 for every method and ds_map does not tell int64 keys apart,
+/// so the browser gets a counter as a plain number (the dispatcher turns the u64 it reads back into a number).
+/// @ignore
+function __ext_core_function_handle(_callable) {
+	if (os_browser == browser_not_a_browser) return int64(ptr(_callable));
+	static __next = 1;
+	return __next++;
+}

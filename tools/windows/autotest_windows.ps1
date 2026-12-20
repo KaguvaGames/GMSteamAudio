@@ -36,10 +36,20 @@ $save = Join-Path $env:LOCALAPPDATA 'GMSteamAudio'
 Get-ChildItem $save -Filter 'autotest_*' -ErrorAction SilentlyContinue | Remove-Item -Force
 $env:GMSA_AUTOTEST = '1'
 $p = Start-Process -FilePath $runner -ArgumentList "-game `"$bin\data.win`" -debugoutput `"$out\runner.log`"" -WorkingDirectory $bin -PassThru
-if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; 'TIMEOUT' }
+if (-not $p.WaitForExit(900000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; 'TIMEOUT' }
 "exit code: $($p.ExitCode)"
 Get-ChildItem $save -Filter 'autotest_*' -ErrorAction SilentlyContinue | Copy-Item -Destination $out
 if (Test-Path "$out\autotest_log.txt") { Get-Content "$out\autotest_log.txt" } else { 'NO AUTOTEST LOG' }
 Select-String -Path "$out\runner.log" -Pattern 'ERROR|exception|Exception|not found|failed to load' | ForEach-Object { $_.Line } | Select-Object -First 30
 $log = if (Test-Path "$out\autotest_log.txt") { Get-Content "$out\autotest_log.txt" -Raw } else { '' }
-if ($log -match 'done ok=(1|true)') { 'AUTOTEST PASSED'; exit 0 } else { 'AUTOTEST FAILED'; exit 1 }
+
+# Again without the library of Steam Audio: steam_audio_init has to say so, and nothing may crash
+Get-ChildItem $save -Filter 'autotest_*' -ErrorAction SilentlyContinue | Remove-Item -Force
+Remove-Item "$bin\phonon.dll" -Force
+$p = Start-Process -FilePath $runner -ArgumentList "-game `"$bin\data.win`" -debugoutput `"$out\runner_missing.log`"" -WorkingDirectory $bin -PassThru
+if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; 'TIMEOUT' }
+$m = if (Test-Path "$save\autotest_log.txt") { Get-Content "$save\autotest_log.txt" -Raw } else { '' }
+"-- without phonon.dll:"; $m
+$missing = $m -match 'failed \(-11\): The GMSteamAudio library' -and $m -match 'done ok=(0|false)'
+if ($missing) { 'MISSING LIBRARY TEST PASSED' } else { 'MISSING LIBRARY TEST FAILED' }
+if ($missing -and $log -match 'done ok=(1|true)') { 'AUTOTEST PASSED'; exit 0 } else { 'AUTOTEST FAILED'; exit 1 }

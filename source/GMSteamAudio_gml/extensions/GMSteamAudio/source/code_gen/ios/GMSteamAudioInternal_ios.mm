@@ -100,9 +100,9 @@ static void GMInjectSelectorsIntoSubclass(Class subclass, Class base)
 {
     return __EXT_NATIVE__steam_audio_is_initialized();
 }
-- (char*)__EXT_NATIVE__steam_audio_last_error
+- (char*)__EXT_NATIVE____steam_audio_last_error
 {
-    return __EXT_NATIVE__steam_audio_last_error();
+    return __EXT_NATIVE____steam_audio_last_error();
 }
 - (char*)__EXT_NATIVE__steam_audio_get_version
 {
@@ -131,6 +131,10 @@ static void GMInjectSelectorsIntoSubclass(Class subclass, Class base)
 - (double)__EXT_NATIVE__steam_audio_set_left_handed:(double)left_handed
 {
     return __EXT_NATIVE__steam_audio_set_left_handed(left_handed);
+}
+- (double)__EXT_NATIVE__steam_audio_render:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_render(__arg_buffer, __arg_buffer_length);
 }
 - (double)__EXT_NATIVE__steam_audio_device_count
 {
@@ -291,6 +295,150 @@ static void GMInjectSelectorsIntoSubclass(Class subclass, Class base)
 - (double)__EXT_NATIVE__steam_audio_source_get_info:(double)source arg1:(char*)__ret_buffer arg2:(double)__ret_buffer_length
 {
     return __EXT_NATIVE__steam_audio_source_get_info(source, __ret_buffer, __ret_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_material_create:(double)absorption_low arg1:(double)absorption_mid arg2:(double)absorption_high arg3:(double)scattering arg4:(double)transmission_low arg5:(double)transmission_mid arg6:(double)transmission_high
+{
+    return __EXT_NATIVE__steam_audio_material_create(absorption_low, absorption_mid, absorption_high, scattering, transmission_low, transmission_mid, transmission_high);
+}
+- (double)__EXT_NATIVE__steam_audio_material_set:(double)material arg1:(double)absorption_low arg2:(double)absorption_mid arg3:(double)absorption_high arg4:(double)scattering arg5:(double)transmission_low arg6:(double)transmission_mid arg7:(double)transmission_high
+{
+    return __EXT_NATIVE__steam_audio_material_set(material, absorption_low, absorption_mid, absorption_high, scattering, transmission_low, transmission_mid, transmission_high);
+}
+- (double)__EXT_NATIVE__steam_audio_material_destroy:(double)material
+{
+    return __EXT_NATIVE__steam_audio_material_destroy(material);
+}
+- (double)__EXT_NATIVE__steam_audio_mesh_create_box:(double)x1 arg1:(double)y1 arg2:(double)z1 arg3:(double)x2 arg4:(double)y2 arg5:(double)z2 arg6:(double)material
+{
+    return __EXT_NATIVE__steam_audio_mesh_create_box(x1, y1, z1, x2, y2, z2, material);
+}
+- (double)__EXT_NATIVE__steam_audio_mesh_create_buffer:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_mesh_create_buffer(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_mesh_create_instance:(double)mesh
+{
+    return __EXT_NATIVE__steam_audio_mesh_create_instance(mesh);
+}
+- (double)__EXT_NATIVE__steam_audio_mesh_set_transform:(double)mesh arg1:(double)x arg2:(double)y arg3:(double)z arg4:(double)xrotation arg5:(double)yrotation arg6:(double)zrotation arg7:(double)xscale arg8:(double)yscale arg9:(double)zscale
+{
+    return __EXT_NATIVE__steam_audio_mesh_set_transform(mesh, x, y, z, xrotation, yrotation, zrotation, xscale, yscale, zscale);
+}
+- (double)__EXT_NATIVE__steam_audio_mesh_set_material:(double)mesh arg1:(double)material
+{
+    return __EXT_NATIVE__steam_audio_mesh_set_material(mesh, material);
+}
+- (double)__EXT_NATIVE__steam_audio_mesh_set_enabled:(double)mesh arg1:(double)enabled
+{
+    return __EXT_NATIVE__steam_audio_mesh_set_enabled(mesh, enabled);
+}
+- (double)__EXT_NATIVE__steam_audio_mesh_destroy:(double)mesh
+{
+    return __EXT_NATIVE__steam_audio_mesh_destroy(mesh);
+}
+- (double)__EXT_NATIVE__steam_audio_scene_clear
+{
+    return __EXT_NATIVE__steam_audio_scene_clear();
+}
+- (double)__EXT_NATIVE__steam_audio_scene_is_ready
+{
+    return __EXT_NATIVE__steam_audio_scene_is_ready();
+}
+- (double)__EXT_NATIVE__steam_audio_source_set_occlusion:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_source_set_occlusion(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_source_set_transmission:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_source_set_transmission(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_reflections_start:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_reflections_start(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_reflections_stop
+{
+    return __EXT_NATIVE__steam_audio_reflections_stop();
+}
+- (double)__EXT_NATIVE__steam_audio_reflections_set_volume:(double)volume
+{
+    return __EXT_NATIVE__steam_audio_reflections_set_volume(volume);
+}
+- (double)__EXT_NATIVE__steam_audio_reverb_set_mode:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_reverb_set_mode(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_reverb_get_info:(char*)__ret_buffer arg1:(double)__ret_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_reverb_get_info(__ret_buffer, __ret_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_source_set_reverb:(double)source arg1:(double)level
+{
+    return __EXT_NATIVE__steam_audio_source_set_reverb(source, level);
+}
+- (double)__EXT_NATIVE__steam_audio_source_set_reflections:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_source_set_reflections(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_source_set_pathing:(double)source arg1:(double)enabled arg2:(double)level
+{
+    return __EXT_NATIVE__steam_audio_source_set_pathing(source, enabled, level);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_create
+{
+    return __EXT_NATIVE__steam_audio_probes_create();
+}
+- (double)__EXT_NATIVE__steam_audio_probes_add:(double)probes arg1:(double)x arg2:(double)y arg3:(double)z arg4:(double)radius
+{
+    return __EXT_NATIVE__steam_audio_probes_add(probes, x, y, z, radius);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_add_floor:(double)probes arg1:(double)x1 arg2:(double)y1 arg3:(double)z1 arg4:(double)x2 arg5:(double)y2 arg6:(double)z2 arg7:(double)spacing arg8:(double)height arg9:(double)up_x arg10:(double)up_y arg11:(double)up_z
+{
+    return __EXT_NATIVE__steam_audio_probes_add_floor(probes, x1, y1, z1, x2, y2, z2, spacing, height, up_x, up_y, up_z);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_add_source_point:(double)probes arg1:(double)x arg2:(double)y arg3:(double)z arg4:(double)radius
+{
+    return __EXT_NATIVE__steam_audio_probes_add_source_point(probes, x, y, z, radius);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_get_count:(double)probes
+{
+    return __EXT_NATIVE__steam_audio_probes_get_count(probes);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_get_position:(double)probes arg1:(double)index arg2:(char*)__ret_buffer arg3:(double)__ret_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_probes_get_position(probes, index, __ret_buffer, __ret_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_bake:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_probes_bake(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_bake_cancel
+{
+    return __EXT_NATIVE__steam_audio_bake_cancel();
+}
+- (double)__EXT_NATIVE__steam_audio_probes_use:(double)probes arg1:(double)enabled
+{
+    return __EXT_NATIVE__steam_audio_probes_use(probes, enabled);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_save:(double)probes arg1:(char*)path
+{
+    return __EXT_NATIVE__steam_audio_probes_save(probes, path);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_load:(char*)path
+{
+    return __EXT_NATIVE__steam_audio_probes_load(path);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_load_buffer:(char*)__arg_buffer arg1:(double)__arg_buffer_length
+{
+    return __EXT_NATIVE__steam_audio_probes_load_buffer(__arg_buffer, __arg_buffer_length);
+}
+- (double)__EXT_NATIVE__steam_audio_probes_destroy:(double)probes
+{
+    return __EXT_NATIVE__steam_audio_probes_destroy(probes);
+}
+- (double)__EXT_NATIVE____steam_audio_check_library
+{
+    return __EXT_NATIVE____steam_audio_check_library();
 }
 - (double)__EXT_NATIVE__GMSteamAudio_invocation_handler:(char*)__arg_buffer arg1:(double)__arg_buffer_length
 {

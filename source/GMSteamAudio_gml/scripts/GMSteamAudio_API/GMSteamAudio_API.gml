@@ -20,7 +20,8 @@ enum SteamAudioError
     DecodeFailed = -7,
     InvalidArgument = -8,
     Unsupported = -9,
-    Busy = -10
+    Busy = -10,
+    LibraryMissing = -11
 }
 
 enum SteamAudioSpatialize
@@ -57,6 +58,58 @@ enum SteamAudioPcmFormat
     F32 = 1
 }
 
+enum SteamAudioMaterial
+{
+    Generic = 0,
+    Brick = 1,
+    Concrete = 2,
+    Ceramic = 3,
+    Gravel = 4,
+    Carpet = 5,
+    Glass = 6,
+    Plaster = 7,
+    Wood = 8,
+    Metal = 9,
+    Stone = 10,
+    Curtain = 11
+}
+
+enum SteamAudioOcclusion
+{
+    Off = 0,
+    Ray = 1,
+    Volumetric = 2
+}
+
+enum SteamAudioTransmission
+{
+    Off = 0,
+    Simple = 1,
+    Full = 2
+}
+
+enum SteamAudioReflectionType
+{
+    Auto = 0,
+    Parametric = 1,
+    Hybrid = 2,
+    Convolution = 3
+}
+
+enum SteamAudioQuality
+{
+    Low = 0,
+    Medium = 1,
+    High = 2
+}
+
+enum SteamAudioReflections
+{
+    Off = 0,
+    Realtime = 1,
+    Baked = 2
+}
+
 // #####################################################################
 // # Constructors
 // #####################################################################
@@ -76,6 +129,89 @@ function SteamAudioSettings() constructor
     self.frame_size = undefined;
     self.device = undefined;
     self.max_sources = undefined;
+    self.offline = undefined;
+
+}
+
+/**
+ * @returns {Struct.SteamAudioReflectionSettings}
+ */
+function SteamAudioReflectionSettings() constructor
+{
+    /**
+     * Internally generated hash for quick validation
+     * @ignore
+     */
+    static __uid = 2413160559;
+
+    self.kind = undefined;
+    self.quality = undefined;
+    self.rays = undefined;
+    self.bounces = undefined;
+    self.duration = undefined;
+    self.order = undefined;
+    self.rate = undefined;
+    self.threads = undefined;
+    self.max_sources = undefined;
+
+}
+
+/**
+ * @returns {Struct.SteamAudioBakeSettings}
+ */
+function SteamAudioBakeSettings() constructor
+{
+    /**
+     * Internally generated hash for quick validation
+     * @ignore
+     */
+    static __uid = 3422563007;
+
+    self.reverb = undefined;
+    self.pathing = undefined;
+    self.rays = undefined;
+    self.bounces = undefined;
+    self.duration = undefined;
+    self.order = undefined;
+    self.threads = undefined;
+    self.sight_range = undefined;
+    self.path_range = undefined;
+
+}
+
+/**
+ * @returns {Struct.SteamAudioReverbInfo}
+ */
+function SteamAudioReverbInfo() constructor
+{
+    /**
+     * Internally generated hash for quick validation
+     * @ignore
+     */
+    static __uid = 80084859;
+
+    self.kind = undefined;
+    self.time_low = undefined;
+    self.time_mid = undefined;
+    self.time_high = undefined;
+    self.runs = undefined;
+
+}
+
+/**
+ * @returns {Struct.SteamAudioPosition}
+ */
+function SteamAudioPosition() constructor
+{
+    /**
+     * Internally generated hash for quick validation
+     * @ignore
+     */
+    static __uid = 501431100;
+
+    self.x = undefined;
+    self.y = undefined;
+    self.z = undefined;
 
 }
 
@@ -99,6 +235,11 @@ function SteamAudioStats() constructor
     self.underruns = undefined;
     self.latency_ms = undefined;
     self.simulation_rate = undefined;
+    self.simulation_ms = undefined;
+    self.reflections_ms = undefined;
+    self.reflections_rate = undefined;
+    self.meshes = undefined;
+    self.triangles = undefined;
 
 }
 
@@ -119,6 +260,10 @@ function SteamAudioSourceInfo() constructor
     self.air_absorption_mid = undefined;
     self.air_absorption_high = undefined;
     self.directivity = undefined;
+    self.occlusion = undefined;
+    self.transmission_low = undefined;
+    self.transmission_mid = undefined;
+    self.transmission_high = undefined;
     self.direction_x = undefined;
     self.direction_y = undefined;
     self.direction_z = undefined;
@@ -192,6 +337,18 @@ function __SteamAudioSettings_encode(_inst, _buffer, _offset, _where = _GMFUNCTI
             buffer_write(_buffer, buffer_s32, self.max_sources);
         }
 
+        // field: offline, type: optional<Bool>
+        if (is_undefined(self.offline))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_bool(self.offline)) show_error($"{_where} :: self.offline expected bool", true);
+            buffer_write(_buffer, buffer_bool, self.offline);
+        }
+
     }
 }
 
@@ -249,6 +406,611 @@ function __SteamAudioSettings_decode(_buffer, _offset)
             self.max_sources = undefined;
         }
 
+        // field: offline, type: optional<Bool>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.offline = bool(buffer_read(_buffer, buffer_bool));
+        }
+        else
+        {
+            self.offline = undefined;
+        }
+
+    }
+
+    return _inst;
+}
+
+/**
+ * @func __SteamAudioReflectionSettings_encode(_inst, _buffer, _offset, _where)
+ * @param {Struct.SteamAudioReflectionSettings} _inst
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @param {String} _where
+ * @ignore
+ */
+function __SteamAudioReflectionSettings_encode(_inst, _buffer, _offset, _where = _GMFUNCTION_)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+    with (_inst)
+    {
+        // field: kind, type: optional<enum SteamAudioReflectionType>
+        if (is_undefined(self.kind))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+
+            if (!is_numeric(self.kind)) show_error($"{_where} :: self.kind expected number", true);
+            buffer_write(_buffer, buffer_s32, self.kind);
+        }
+
+        // field: quality, type: optional<enum SteamAudioQuality>
+        if (is_undefined(self.quality))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+
+            if (!is_numeric(self.quality)) show_error($"{_where} :: self.quality expected number", true);
+            buffer_write(_buffer, buffer_s32, self.quality);
+        }
+
+        // field: rays, type: optional<Int32>
+        if (is_undefined(self.rays))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.rays)) show_error($"{_where} :: self.rays expected number", true);
+            buffer_write(_buffer, buffer_s32, self.rays);
+        }
+
+        // field: bounces, type: optional<Int32>
+        if (is_undefined(self.bounces))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.bounces)) show_error($"{_where} :: self.bounces expected number", true);
+            buffer_write(_buffer, buffer_s32, self.bounces);
+        }
+
+        // field: duration, type: optional<Float64>
+        if (is_undefined(self.duration))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.duration)) show_error($"{_where} :: self.duration expected number", true);
+            buffer_write(_buffer, buffer_f64, self.duration);
+        }
+
+        // field: order, type: optional<Int32>
+        if (is_undefined(self.order))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.order)) show_error($"{_where} :: self.order expected number", true);
+            buffer_write(_buffer, buffer_s32, self.order);
+        }
+
+        // field: rate, type: optional<Float64>
+        if (is_undefined(self.rate))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.rate)) show_error($"{_where} :: self.rate expected number", true);
+            buffer_write(_buffer, buffer_f64, self.rate);
+        }
+
+        // field: threads, type: optional<Int32>
+        if (is_undefined(self.threads))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.threads)) show_error($"{_where} :: self.threads expected number", true);
+            buffer_write(_buffer, buffer_s32, self.threads);
+        }
+
+        // field: max_sources, type: optional<Int32>
+        if (is_undefined(self.max_sources))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.max_sources)) show_error($"{_where} :: self.max_sources expected number", true);
+            buffer_write(_buffer, buffer_s32, self.max_sources);
+        }
+
+    }
+}
+
+/**
+ * @func __SteamAudioReflectionSettings_decode(_buffer, _offset)
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @returns {Struct.SteamAudioReflectionSettings}
+ * @ignore
+ */
+function __SteamAudioReflectionSettings_decode(_buffer, _offset)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+
+    var _inst = new SteamAudioReflectionSettings();
+    with (_inst)
+    {
+        // field: kind, type: optional<enum SteamAudioReflectionType>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.kind = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.kind = undefined;
+        }
+
+        // field: quality, type: optional<enum SteamAudioQuality>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.quality = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.quality = undefined;
+        }
+
+        // field: rays, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.rays = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.rays = undefined;
+        }
+
+        // field: bounces, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.bounces = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.bounces = undefined;
+        }
+
+        // field: duration, type: optional<Float64>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.duration = buffer_read(_buffer, buffer_f64);
+        }
+        else
+        {
+            self.duration = undefined;
+        }
+
+        // field: order, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.order = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.order = undefined;
+        }
+
+        // field: rate, type: optional<Float64>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.rate = buffer_read(_buffer, buffer_f64);
+        }
+        else
+        {
+            self.rate = undefined;
+        }
+
+        // field: threads, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.threads = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.threads = undefined;
+        }
+
+        // field: max_sources, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.max_sources = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.max_sources = undefined;
+        }
+
+    }
+
+    return _inst;
+}
+
+/**
+ * @func __SteamAudioBakeSettings_encode(_inst, _buffer, _offset, _where)
+ * @param {Struct.SteamAudioBakeSettings} _inst
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @param {String} _where
+ * @ignore
+ */
+function __SteamAudioBakeSettings_encode(_inst, _buffer, _offset, _where = _GMFUNCTION_)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+    with (_inst)
+    {
+        // field: reverb, type: optional<Bool>
+        if (is_undefined(self.reverb))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_bool(self.reverb)) show_error($"{_where} :: self.reverb expected bool", true);
+            buffer_write(_buffer, buffer_bool, self.reverb);
+        }
+
+        // field: pathing, type: optional<Bool>
+        if (is_undefined(self.pathing))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_bool(self.pathing)) show_error($"{_where} :: self.pathing expected bool", true);
+            buffer_write(_buffer, buffer_bool, self.pathing);
+        }
+
+        // field: rays, type: optional<Int32>
+        if (is_undefined(self.rays))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.rays)) show_error($"{_where} :: self.rays expected number", true);
+            buffer_write(_buffer, buffer_s32, self.rays);
+        }
+
+        // field: bounces, type: optional<Int32>
+        if (is_undefined(self.bounces))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.bounces)) show_error($"{_where} :: self.bounces expected number", true);
+            buffer_write(_buffer, buffer_s32, self.bounces);
+        }
+
+        // field: duration, type: optional<Float64>
+        if (is_undefined(self.duration))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.duration)) show_error($"{_where} :: self.duration expected number", true);
+            buffer_write(_buffer, buffer_f64, self.duration);
+        }
+
+        // field: order, type: optional<Int32>
+        if (is_undefined(self.order))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.order)) show_error($"{_where} :: self.order expected number", true);
+            buffer_write(_buffer, buffer_s32, self.order);
+        }
+
+        // field: threads, type: optional<Int32>
+        if (is_undefined(self.threads))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.threads)) show_error($"{_where} :: self.threads expected number", true);
+            buffer_write(_buffer, buffer_s32, self.threads);
+        }
+
+        // field: sight_range, type: optional<Float64>
+        if (is_undefined(self.sight_range))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.sight_range)) show_error($"{_where} :: self.sight_range expected number", true);
+            buffer_write(_buffer, buffer_f64, self.sight_range);
+        }
+
+        // field: path_range, type: optional<Float64>
+        if (is_undefined(self.path_range))
+        {
+            buffer_write(_buffer, buffer_bool, false);
+        }
+        else
+        {
+            buffer_write(_buffer, buffer_bool, true);
+            if (!is_numeric(self.path_range)) show_error($"{_where} :: self.path_range expected number", true);
+            buffer_write(_buffer, buffer_f64, self.path_range);
+        }
+
+    }
+}
+
+/**
+ * @func __SteamAudioBakeSettings_decode(_buffer, _offset)
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @returns {Struct.SteamAudioBakeSettings}
+ * @ignore
+ */
+function __SteamAudioBakeSettings_decode(_buffer, _offset)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+
+    var _inst = new SteamAudioBakeSettings();
+    with (_inst)
+    {
+        // field: reverb, type: optional<Bool>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.reverb = bool(buffer_read(_buffer, buffer_bool));
+        }
+        else
+        {
+            self.reverb = undefined;
+        }
+
+        // field: pathing, type: optional<Bool>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.pathing = bool(buffer_read(_buffer, buffer_bool));
+        }
+        else
+        {
+            self.pathing = undefined;
+        }
+
+        // field: rays, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.rays = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.rays = undefined;
+        }
+
+        // field: bounces, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.bounces = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.bounces = undefined;
+        }
+
+        // field: duration, type: optional<Float64>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.duration = buffer_read(_buffer, buffer_f64);
+        }
+        else
+        {
+            self.duration = undefined;
+        }
+
+        // field: order, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.order = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.order = undefined;
+        }
+
+        // field: threads, type: optional<Int32>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.threads = buffer_read(_buffer, buffer_s32);
+        }
+        else
+        {
+            self.threads = undefined;
+        }
+
+        // field: sight_range, type: optional<Float64>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.sight_range = buffer_read(_buffer, buffer_f64);
+        }
+        else
+        {
+            self.sight_range = undefined;
+        }
+
+        // field: path_range, type: optional<Float64>
+        if (buffer_read(_buffer, buffer_bool))
+        {
+            self.path_range = buffer_read(_buffer, buffer_f64);
+        }
+        else
+        {
+            self.path_range = undefined;
+        }
+
+    }
+
+    return _inst;
+}
+
+/**
+ * @func __SteamAudioReverbInfo_encode(_inst, _buffer, _offset, _where)
+ * @param {Struct.SteamAudioReverbInfo} _inst
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @param {String} _where
+ * @ignore
+ */
+function __SteamAudioReverbInfo_encode(_inst, _buffer, _offset, _where = _GMFUNCTION_)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+    with (_inst)
+    {
+        // field: kind, type: enum SteamAudioReflectionType
+
+        if (!is_numeric(self.kind)) show_error($"{_where} :: self.kind expected number", true);
+        buffer_write(_buffer, buffer_s32, self.kind);
+
+        // field: time_low, type: Float64
+        if (!is_numeric(self.time_low)) show_error($"{_where} :: self.time_low expected number", true);
+        buffer_write(_buffer, buffer_f64, self.time_low);
+
+        // field: time_mid, type: Float64
+        if (!is_numeric(self.time_mid)) show_error($"{_where} :: self.time_mid expected number", true);
+        buffer_write(_buffer, buffer_f64, self.time_mid);
+
+        // field: time_high, type: Float64
+        if (!is_numeric(self.time_high)) show_error($"{_where} :: self.time_high expected number", true);
+        buffer_write(_buffer, buffer_f64, self.time_high);
+
+        // field: runs, type: Int32
+        if (!is_numeric(self.runs)) show_error($"{_where} :: self.runs expected number", true);
+        buffer_write(_buffer, buffer_s32, self.runs);
+
+    }
+}
+
+/**
+ * @func __SteamAudioReverbInfo_decode(_buffer, _offset)
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @returns {Struct.SteamAudioReverbInfo}
+ * @ignore
+ */
+function __SteamAudioReverbInfo_decode(_buffer, _offset)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+
+    var _inst = new SteamAudioReverbInfo();
+    with (_inst)
+    {
+        // field: kind, type: enum SteamAudioReflectionType
+        self.kind = buffer_read(_buffer, buffer_s32);
+
+        // field: time_low, type: Float64
+        self.time_low = buffer_read(_buffer, buffer_f64);
+
+        // field: time_mid, type: Float64
+        self.time_mid = buffer_read(_buffer, buffer_f64);
+
+        // field: time_high, type: Float64
+        self.time_high = buffer_read(_buffer, buffer_f64);
+
+        // field: runs, type: Int32
+        self.runs = buffer_read(_buffer, buffer_s32);
+
+    }
+
+    return _inst;
+}
+
+/**
+ * @func __SteamAudioPosition_encode(_inst, _buffer, _offset, _where)
+ * @param {Struct.SteamAudioPosition} _inst
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @param {String} _where
+ * @ignore
+ */
+function __SteamAudioPosition_encode(_inst, _buffer, _offset, _where = _GMFUNCTION_)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+    with (_inst)
+    {
+        // field: x, type: Float64
+        if (!is_numeric(self.x)) show_error($"{_where} :: self.x expected number", true);
+        buffer_write(_buffer, buffer_f64, self.x);
+
+        // field: y, type: Float64
+        if (!is_numeric(self.y)) show_error($"{_where} :: self.y expected number", true);
+        buffer_write(_buffer, buffer_f64, self.y);
+
+        // field: z, type: Float64
+        if (!is_numeric(self.z)) show_error($"{_where} :: self.z expected number", true);
+        buffer_write(_buffer, buffer_f64, self.z);
+
+    }
+}
+
+/**
+ * @func __SteamAudioPosition_decode(_buffer, _offset)
+ * @param {Id.Buffer} _buffer
+ * @param {Real} _offset
+ * @returns {Struct.SteamAudioPosition}
+ * @ignore
+ */
+function __SteamAudioPosition_decode(_buffer, _offset)
+{
+    buffer_seek(_buffer, buffer_seek_start, _offset);
+
+    var _inst = new SteamAudioPosition();
+    with (_inst)
+    {
+        // field: x, type: Float64
+        self.x = buffer_read(_buffer, buffer_f64);
+
+        // field: y, type: Float64
+        self.y = buffer_read(_buffer, buffer_f64);
+
+        // field: z, type: Float64
+        self.z = buffer_read(_buffer, buffer_f64);
+
     }
 
     return _inst;
@@ -303,6 +1065,26 @@ function __SteamAudioStats_encode(_inst, _buffer, _offset, _where = _GMFUNCTION_
         if (!is_numeric(self.simulation_rate)) show_error($"{_where} :: self.simulation_rate expected number", true);
         buffer_write(_buffer, buffer_f64, self.simulation_rate);
 
+        // field: simulation_ms, type: Float64
+        if (!is_numeric(self.simulation_ms)) show_error($"{_where} :: self.simulation_ms expected number", true);
+        buffer_write(_buffer, buffer_f64, self.simulation_ms);
+
+        // field: reflections_ms, type: Float64
+        if (!is_numeric(self.reflections_ms)) show_error($"{_where} :: self.reflections_ms expected number", true);
+        buffer_write(_buffer, buffer_f64, self.reflections_ms);
+
+        // field: reflections_rate, type: Float64
+        if (!is_numeric(self.reflections_rate)) show_error($"{_where} :: self.reflections_rate expected number", true);
+        buffer_write(_buffer, buffer_f64, self.reflections_rate);
+
+        // field: meshes, type: Int32
+        if (!is_numeric(self.meshes)) show_error($"{_where} :: self.meshes expected number", true);
+        buffer_write(_buffer, buffer_s32, self.meshes);
+
+        // field: triangles, type: Int32
+        if (!is_numeric(self.triangles)) show_error($"{_where} :: self.triangles expected number", true);
+        buffer_write(_buffer, buffer_s32, self.triangles);
+
     }
 }
 
@@ -347,6 +1129,21 @@ function __SteamAudioStats_decode(_buffer, _offset)
         // field: simulation_rate, type: Float64
         self.simulation_rate = buffer_read(_buffer, buffer_f64);
 
+        // field: simulation_ms, type: Float64
+        self.simulation_ms = buffer_read(_buffer, buffer_f64);
+
+        // field: reflections_ms, type: Float64
+        self.reflections_ms = buffer_read(_buffer, buffer_f64);
+
+        // field: reflections_rate, type: Float64
+        self.reflections_rate = buffer_read(_buffer, buffer_f64);
+
+        // field: meshes, type: Int32
+        self.meshes = buffer_read(_buffer, buffer_s32);
+
+        // field: triangles, type: Int32
+        self.triangles = buffer_read(_buffer, buffer_s32);
+
     }
 
     return _inst;
@@ -388,6 +1185,22 @@ function __SteamAudioSourceInfo_encode(_inst, _buffer, _offset, _where = _GMFUNC
         // field: directivity, type: Float64
         if (!is_numeric(self.directivity)) show_error($"{_where} :: self.directivity expected number", true);
         buffer_write(_buffer, buffer_f64, self.directivity);
+
+        // field: occlusion, type: Float64
+        if (!is_numeric(self.occlusion)) show_error($"{_where} :: self.occlusion expected number", true);
+        buffer_write(_buffer, buffer_f64, self.occlusion);
+
+        // field: transmission_low, type: Float64
+        if (!is_numeric(self.transmission_low)) show_error($"{_where} :: self.transmission_low expected number", true);
+        buffer_write(_buffer, buffer_f64, self.transmission_low);
+
+        // field: transmission_mid, type: Float64
+        if (!is_numeric(self.transmission_mid)) show_error($"{_where} :: self.transmission_mid expected number", true);
+        buffer_write(_buffer, buffer_f64, self.transmission_mid);
+
+        // field: transmission_high, type: Float64
+        if (!is_numeric(self.transmission_high)) show_error($"{_where} :: self.transmission_high expected number", true);
+        buffer_write(_buffer, buffer_f64, self.transmission_high);
 
         // field: direction_x, type: Float64
         if (!is_numeric(self.direction_x)) show_error($"{_where} :: self.direction_x expected number", true);
@@ -445,6 +1258,18 @@ function __SteamAudioSourceInfo_decode(_buffer, _offset)
         // field: directivity, type: Float64
         self.directivity = buffer_read(_buffer, buffer_f64);
 
+        // field: occlusion, type: Float64
+        self.occlusion = buffer_read(_buffer, buffer_f64);
+
+        // field: transmission_low, type: Float64
+        self.transmission_low = buffer_read(_buffer, buffer_f64);
+
+        // field: transmission_mid, type: Float64
+        self.transmission_mid = buffer_read(_buffer, buffer_f64);
+
+        // field: transmission_high, type: Float64
+        self.transmission_high = buffer_read(_buffer, buffer_f64);
+
         // field: direction_x, type: Float64
         self.direction_x = buffer_read(_buffer, buffer_f64);
 
@@ -476,7 +1301,7 @@ function __SteamAudioSourceInfo_decode(_buffer, _offset)
 function steam_audio_init(_settings)
 {
     var __available__ = __GMSteamAudio_is_available();
-    if (!__available__) return;
+    if (!__available__) return extension_exists("GMSteamAudio") ? SteamAudioError.LibraryMissing : undefined;
 
     var __args_buffer__ = __ext_core_get_args_buffer();
 
@@ -507,7 +1332,7 @@ function steam_audio_init(_settings)
 // Skipping function steam_audio_is_initialized (no wrapper is required)
 
 
-// Skipping function steam_audio_last_error (no wrapper is required)
+// Skipping function __steam_audio_last_error (no wrapper is required)
 
 
 // Skipping function steam_audio_get_version (no wrapper is required)
@@ -544,6 +1369,36 @@ function steam_audio_get_stats()
 
 // Skipping function steam_audio_set_left_handed (no wrapper is required)
 
+
+/**
+ * @param {Id.Buffer} _data
+ * @param {Real} _offset
+ * @param {Real} _frames
+ * @returns {Real}
+ */
+function steam_audio_render(_data, _offset, _frames)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _data, type: Buffer
+    if (!buffer_exists(_data)) show_error($"{_GMFUNCTION_} :: _data expected Id.Buffer", true);
+    __GMSteamAudio_queue_buffer(buffer_get_address(_data), buffer_get_size(_data));
+
+    // param: _offset, type: Int32
+    if (!is_numeric(_offset)) show_error($"{_GMFUNCTION_} :: _offset expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _offset);
+
+    // param: _frames, type: Int32
+    if (!is_numeric(_frames)) show_error($"{_GMFUNCTION_} :: _frames expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _frames);
+
+    var __return_value__ = __steam_audio_render(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
 
 // Skipping function steam_audio_device_count (no wrapper is required)
 
@@ -887,11 +1742,420 @@ function steam_audio_source_get_info(_source)
     return __result__;
 }
 
+// Skipping function steam_audio_material_create (no wrapper is required)
+
+
+// Skipping function steam_audio_material_set (no wrapper is required)
+
+
+// Skipping function steam_audio_material_destroy (no wrapper is required)
+
+
+// Skipping function steam_audio_mesh_create_box (no wrapper is required)
+
+
+/**
+ * @param {Id.Buffer} _data
+ * @param {Real} _offset
+ * @param {Real} _vertex_count
+ * @param {Real} _stride
+ * @param {Real} _position_offset
+ * @param {Real} _material
+ * @returns {Real}
+ */
+function steam_audio_mesh_create_buffer(_data, _offset, _vertex_count, _stride, _position_offset, _material)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _data, type: Buffer
+    if (!buffer_exists(_data)) show_error($"{_GMFUNCTION_} :: _data expected Id.Buffer", true);
+    __GMSteamAudio_queue_buffer(buffer_get_address(_data), buffer_get_size(_data));
+
+    // param: _offset, type: Int32
+    if (!is_numeric(_offset)) show_error($"{_GMFUNCTION_} :: _offset expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _offset);
+
+    // param: _vertex_count, type: Int32
+    if (!is_numeric(_vertex_count)) show_error($"{_GMFUNCTION_} :: _vertex_count expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _vertex_count);
+
+    // param: _stride, type: Int32
+    if (!is_numeric(_stride)) show_error($"{_GMFUNCTION_} :: _stride expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _stride);
+
+    // param: _position_offset, type: Int32
+    if (!is_numeric(_position_offset)) show_error($"{_GMFUNCTION_} :: _position_offset expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _position_offset);
+
+    // param: _material, type: Int32
+    if (!is_numeric(_material)) show_error($"{_GMFUNCTION_} :: _material expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _material);
+
+    var __return_value__ = __steam_audio_mesh_create_buffer(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+// Skipping function steam_audio_mesh_create_instance (no wrapper is required)
+
+
+// Skipping function steam_audio_mesh_set_transform (no wrapper is required)
+
+
+// Skipping function steam_audio_mesh_set_material (no wrapper is required)
+
+
+// Skipping function steam_audio_mesh_set_enabled (no wrapper is required)
+
+
+// Skipping function steam_audio_mesh_destroy (no wrapper is required)
+
+
+// Skipping function steam_audio_scene_clear (no wrapper is required)
+
+
+// Skipping function steam_audio_scene_is_ready (no wrapper is required)
+
+
+/**
+ * @param {Real} _source
+ * @param {Enum.SteamAudioOcclusion} _mode
+ * @param {Real} _radius
+ * @param {Real} _samples
+ * @returns {Real}
+ */
+function steam_audio_source_set_occlusion(_source, _mode, _radius, _samples)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _source, type: Int32
+    if (!is_numeric(_source)) show_error($"{_GMFUNCTION_} :: _source expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _source);
+
+    // param: _mode, type: enum SteamAudioOcclusion
+
+    if (!is_numeric(_mode)) show_error($"{_GMFUNCTION_} :: _mode expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _mode);
+
+    // param: _radius, type: Float64
+    if (!is_numeric(_radius)) show_error($"{_GMFUNCTION_} :: _radius expected number", true);
+    buffer_write(__args_buffer__, buffer_f64, _radius);
+
+    // param: _samples, type: Int32
+    if (!is_numeric(_samples)) show_error($"{_GMFUNCTION_} :: _samples expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _samples);
+
+    var __return_value__ = __steam_audio_source_set_occlusion(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+/**
+ * @param {Real} _source
+ * @param {Enum.SteamAudioTransmission} _mode
+ * @param {Real} _max_walls
+ * @returns {Real}
+ */
+function steam_audio_source_set_transmission(_source, _mode, _max_walls)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _source, type: Int32
+    if (!is_numeric(_source)) show_error($"{_GMFUNCTION_} :: _source expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _source);
+
+    // param: _mode, type: enum SteamAudioTransmission
+
+    if (!is_numeric(_mode)) show_error($"{_GMFUNCTION_} :: _mode expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _mode);
+
+    // param: _max_walls, type: Int32
+    if (!is_numeric(_max_walls)) show_error($"{_GMFUNCTION_} :: _max_walls expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _max_walls);
+
+    var __return_value__ = __steam_audio_source_set_transmission(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+/**
+ * @param {Struct.SteamAudioReflectionSettings} _settings
+ * @returns {Real}
+ */
+function steam_audio_reflections_start(_settings)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _settings, type: optional<struct SteamAudioReflectionSettings>
+    if (is_undefined(_settings))
+    {
+        buffer_write(__args_buffer__, buffer_bool, false);
+    }
+    else
+    {
+        buffer_write(__args_buffer__, buffer_bool, true);
+        if (_settings.__uid != 2413160559) show_error($"{_GMFUNCTION_} :: _settings expected SteamAudioReflectionSettings", true);
+        __SteamAudioReflectionSettings_encode(_settings, __args_buffer__, buffer_tell(__args_buffer__), _GMFUNCTION_);
+    }
+
+    var __return_value__ = __steam_audio_reflections_start(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+// Skipping function steam_audio_reflections_stop (no wrapper is required)
+
+
+// Skipping function steam_audio_reflections_set_volume (no wrapper is required)
+
+
+/**
+ * @param {Enum.SteamAudioReflections} _mode
+ * @returns {Real}
+ */
+function steam_audio_reverb_set_mode(_mode)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _mode, type: enum SteamAudioReflections
+
+    if (!is_numeric(_mode)) show_error($"{_GMFUNCTION_} :: _mode expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _mode);
+
+    var __return_value__ = __steam_audio_reverb_set_mode(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+/**
+ * @returns {Struct.SteamAudioReverbInfo}
+ */
+function steam_audio_reverb_get_info()
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __ret_buffer__ = __ext_core_get_ret_buffer();
+
+    var __return_value__ = __steam_audio_reverb_get_info(buffer_get_address(__ret_buffer__), buffer_get_size(__ret_buffer__));
+
+    var __result__ = undefined;
+    if (buffer_read(__ret_buffer__, buffer_bool))
+    {
+        __result__ = __SteamAudioReverbInfo_decode(__ret_buffer__, buffer_tell(__ret_buffer__));
+    }
+    else
+    {
+        __result__ = undefined;
+    }
+    return __result__;
+}
+
+// Skipping function steam_audio_source_set_reverb (no wrapper is required)
+
+
+/**
+ * @param {Real} _source
+ * @param {Enum.SteamAudioReflections} _mode
+ * @param {Real} _level
+ * @returns {Real}
+ */
+function steam_audio_source_set_reflections(_source, _mode, _level)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _source, type: Int32
+    if (!is_numeric(_source)) show_error($"{_GMFUNCTION_} :: _source expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _source);
+
+    // param: _mode, type: enum SteamAudioReflections
+
+    if (!is_numeric(_mode)) show_error($"{_GMFUNCTION_} :: _mode expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _mode);
+
+    // param: _level, type: Float64
+    if (!is_numeric(_level)) show_error($"{_GMFUNCTION_} :: _level expected number", true);
+    buffer_write(__args_buffer__, buffer_f64, _level);
+
+    var __return_value__ = __steam_audio_source_set_reflections(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+// Skipping function steam_audio_source_set_pathing (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_create (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_add (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_add_floor (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_add_source_point (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_get_count (no wrapper is required)
+
+
+/**
+ * @param {Real} _probes
+ * @param {Real} _index
+ * @returns {Struct.SteamAudioPosition}
+ */
+function steam_audio_probes_get_position(_probes, _index)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __ret_buffer__ = __ext_core_get_ret_buffer();
+
+    var __return_value__ = __steam_audio_probes_get_position(_probes, _index, buffer_get_address(__ret_buffer__), buffer_get_size(__ret_buffer__));
+
+    var __result__ = undefined;
+    if (buffer_read(__ret_buffer__, buffer_bool))
+    {
+        __result__ = __SteamAudioPosition_decode(__ret_buffer__, buffer_tell(__ret_buffer__));
+    }
+    else
+    {
+        __result__ = undefined;
+    }
+    return __result__;
+}
+
+/**
+ * @param {Real} _probes
+ * @param {Struct.SteamAudioBakeSettings} _settings
+ * @param {Function} _on_progress
+ * @param {Function} _on_done
+ * @returns {Real}
+ */
+function steam_audio_probes_bake(_probes, _settings, _on_progress, _on_done)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __dispatcher__ = __GMSteamAudio_get_dispatcher();
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _probes, type: Int32
+    if (!is_numeric(_probes)) show_error($"{_GMFUNCTION_} :: _probes expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _probes);
+
+    // param: _settings, type: optional<struct SteamAudioBakeSettings>
+    if (is_undefined(_settings))
+    {
+        buffer_write(__args_buffer__, buffer_bool, false);
+    }
+    else
+    {
+        buffer_write(__args_buffer__, buffer_bool, true);
+        if (_settings.__uid != 3422563007) show_error($"{_GMFUNCTION_} :: _settings expected SteamAudioBakeSettings", true);
+        __SteamAudioBakeSettings_encode(_settings, __args_buffer__, buffer_tell(__args_buffer__), _GMFUNCTION_);
+    }
+
+    // param: _on_progress, type: optional<Function>
+    if (is_undefined(_on_progress))
+    {
+        buffer_write(__args_buffer__, buffer_bool, false);
+    }
+    else
+    {
+        buffer_write(__args_buffer__, buffer_bool, true);
+        if (!is_callable(_on_progress)) show_error($"{_GMFUNCTION_} :: _on_progress expected callable type", true);
+        var _on_progress_handle = __ext_core_function_register(_on_progress, __dispatcher__);
+        buffer_write(__args_buffer__, buffer_u64, _on_progress_handle);
+    }
+
+    // param: _on_done, type: Function
+    if (!is_callable(_on_done)) show_error($"{_GMFUNCTION_} :: _on_done expected callable type", true);
+    var _on_done_handle = __ext_core_function_register(_on_done, __dispatcher__);
+    buffer_write(__args_buffer__, buffer_u64, _on_done_handle);
+
+    var __return_value__ = __steam_audio_probes_bake(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+// Skipping function steam_audio_bake_cancel (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_use (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_save (no wrapper is required)
+
+
+// Skipping function steam_audio_probes_load (no wrapper is required)
+
+
+/**
+ * @param {Id.Buffer} _data
+ * @param {Real} _offset
+ * @param {Real} _size
+ * @returns {Real}
+ */
+function steam_audio_probes_load_buffer(_data, _offset, _size)
+{
+    var __available__ = __GMSteamAudio_is_available();
+    if (!__available__) return;
+
+    var __args_buffer__ = __ext_core_get_args_buffer();
+
+    // param: _data, type: Buffer
+    if (!buffer_exists(_data)) show_error($"{_GMFUNCTION_} :: _data expected Id.Buffer", true);
+    __GMSteamAudio_queue_buffer(buffer_get_address(_data), buffer_get_size(_data));
+
+    // param: _offset, type: Int32
+    if (!is_numeric(_offset)) show_error($"{_GMFUNCTION_} :: _offset expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _offset);
+
+    // param: _size, type: Int32
+    if (!is_numeric(_size)) show_error($"{_GMFUNCTION_} :: _size expected number", true);
+    buffer_write(__args_buffer__, buffer_s32, _size);
+
+    var __return_value__ = __steam_audio_probes_load_buffer(buffer_get_address(__args_buffer__), buffer_tell(__args_buffer__));
+
+    return __return_value__;
+}
+
+// Skipping function steam_audio_probes_destroy (no wrapper is required)
+
+
+// Skipping function __steam_audio_check_library (no wrapper is required)
+
+
 /// @ignore
 function __GMSteamAudio_get_decoders()
 {
     static __decoders__ = [
         __SteamAudioSettings_decode,
+        __SteamAudioReflectionSettings_decode,
+        __SteamAudioBakeSettings_decode,
+        __SteamAudioReverbInfo_decode,
+        __SteamAudioPosition_decode,
         __SteamAudioStats_decode,
         __SteamAudioSourceInfo_decode
     ];
@@ -906,11 +2170,19 @@ function __GMSteamAudio_get_dispatcher()
 /// @ignore
 function __GMSteamAudio_is_available()
 {
-    static __available__ = extension_exists("GMSteamAudio");
+    static __available__ = extension_exists("GMSteamAudio") && __GMSteamAudio_library_ok();
     return __available__;
+}
+
+/// @desc tools/patch_after_extgen.py: false when the library file is missing or was blocked (its functions then return 0)
+/// @ignore
+function __GMSteamAudio_library_ok()
+{
+    static __ok__ = (__steam_audio_check_library() == 4801);
+    return __ok__;
 }
 // #####################################################################
 // # Exports
 // #####################################################################
 
-#export SteamAudioError, SteamAudioSpatialize, SteamAudioHrtfInterpolation, SteamAudioDistanceModel, SteamAudioSourceState, SteamAudioPcmFormat, SteamAudioSettings, SteamAudioStats, SteamAudioSourceInfo, steam_audio_init, steam_audio_get_stats, steam_audio_sound_load_async, steam_audio_sound_decode, steam_audio_sound_from_pcm, steam_audio_source_set_end_callback, steam_audio_source_set_spatialize, steam_audio_source_set_hrtf_interpolation, steam_audio_source_set_distance_model, steam_audio_source_get_info
+#export SteamAudioError, SteamAudioSpatialize, SteamAudioHrtfInterpolation, SteamAudioDistanceModel, SteamAudioSourceState, SteamAudioPcmFormat, SteamAudioMaterial, SteamAudioOcclusion, SteamAudioTransmission, SteamAudioReflectionType, SteamAudioQuality, SteamAudioReflections, SteamAudioSettings, SteamAudioReflectionSettings, SteamAudioBakeSettings, SteamAudioReverbInfo, SteamAudioPosition, SteamAudioStats, SteamAudioSourceInfo, steam_audio_init, steam_audio_get_stats, steam_audio_render, steam_audio_sound_load_async, steam_audio_sound_decode, steam_audio_sound_from_pcm, steam_audio_source_set_end_callback, steam_audio_source_set_spatialize, steam_audio_source_set_hrtf_interpolation, steam_audio_source_set_distance_model, steam_audio_source_get_info, steam_audio_mesh_create_buffer, steam_audio_source_set_occlusion, steam_audio_source_set_transmission, steam_audio_reflections_start, steam_audio_reverb_set_mode, steam_audio_reverb_get_info, steam_audio_source_set_reflections, steam_audio_probes_get_position, steam_audio_probes_bake, steam_audio_probes_load_buffer

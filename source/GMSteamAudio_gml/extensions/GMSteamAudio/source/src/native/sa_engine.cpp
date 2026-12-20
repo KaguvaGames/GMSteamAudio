@@ -66,6 +66,65 @@ extern "C" JNIEXPORT void JNICALL Java_com_kaguva_steamaudio_SteamAudioFiles_nat
 
 namespace sa
 {
+    static std::FILE* open_file(const std::string& path, const char* mode)
+    {
+#ifdef _WIN32
+        auto wide = [](const std::string& s)
+        {
+            const int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
+            std::wstring w((size_t)std::max(n, 1), L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, &w[0], n);
+            return w;
+        };
+        return _wfopen(wide(path).c_str(), wide(mode).c_str());
+#else
+        return std::fopen(path.c_str(), mode);
+#endif
+    }
+
+    static std::string lower_name(std::string path)
+    {
+        const size_t slash = path.find_last_of('/');
+        for (size_t i = slash == std::string::npos ? 0 : slash + 1; i < path.size(); ++i)
+            if (path[i] >= 'A' && path[i] <= 'Z') path[i] = char(path[i] - 'A' + 'a');
+        return path;
+    }
+
+    // A whole file. Android: relative names are looked for in the save area, then in the included files. Linux and iOS:
+    // GameMaker ships included files with lower-case names
+    bool read_file(const std::string& path, std::string& out)
+    {
+        std::FILE* f = nullptr;
+#ifdef __ANDROID__
+        if (!path.empty() && path[0] != '/')
+        {
+            if (!g_folder.empty()) f = open_file(g_folder + path, "rb");
+            if (!f && read_asset(path, out)) return true;
+        }
+#endif
+        if (!f) f = open_file(path, "rb");
+        if (!f) f = open_file(lower_name(path), "rb");
+        if (!f) return false;
+        out.clear();
+        char chunk[65536];
+        for (size_t got; (got = std::fread(chunk, 1, sizeof(chunk), f)) > 0;) out.append(chunk, got);
+        const bool ok = std::ferror(f) == 0;
+        std::fclose(f);
+        return ok;
+    }
+
+    bool write_file(const std::string& path, const std::string& data)
+    {
+        std::string full = path;
+#ifdef __ANDROID__
+        if (!path.empty() && path[0] != '/') full = g_folder + path;
+#endif
+        std::FILE* f = open_file(full, "wb");
+        if (!f) return false;
+        const bool ok = std::fwrite(data.data(), 1, data.size(), f) == data.size();
+        return std::fclose(f) == 0 && ok;
+    }
+
     // ------------------------------------------------------------------------------------------------------------------
     // Small helpers
     // ------------------------------------------------------------------------------------------------------------------
@@ -193,21 +252,18 @@ namespace sa
             return SdkFailed;
         }
 
-        IPLSceneSettings ss{};
-        ss.type = IPL_SCENETYPE_DEFAULT;
-        if (iplSceneCreate(m_ctx, &ss, &m_scene) != IPL_STATUS_SUCCESS)
+        if (!m_side.create(m_ctx))
         {
             set_error("iplSceneCreate failed");
             shutdown();
             return SdkFailed;
         }
-        iplSceneCommit(m_scene);
 
         IPLSimulationSettings sim{};
         sim.flags = IPL_SIMULATIONFLAGS_DIRECT;
         sim.sceneType = IPL_SCENETYPE_DEFAULT;
         sim.reflectionType = IPL_REFLECTIONEFFECTTYPE_CONVOLUTION;
-        sim.maxNumOcclusionSamples = 16;
+        sim.maxNumOcclusionSamples = kMaxOcclusionSamples;
         sim.maxNumSources = m_set.max_sources;
         sim.numThreads = 1;
         sim.samplingRate = m_set.sample_rate;
@@ -218,7 +274,7 @@ namespace sa
             shutdown();
             return SdkFailed;
         }
-        iplSimulatorSetScene(m_sim, m_scene);
+        iplSimulatorSetScene(m_sim, m_side.scene());
         iplSimulatorCommit(m_sim);
 
         // ---- scratch buffers
@@ -230,6 +286,14 @@ namespace sa
         m_left.assign(n, 0.0f);
         m_right.assign(n, 0.0f);
         m_stereo_tmp.assign(n * 2, 0.0f);
+        m_dry.assign(n, 0.0f);
+        m_echo_due = 0;
+
+        if (m_set.offline)
+        {
+            m_running = true;
+            return Ok;
+        }
 
         // ---- device
         m_dev = std::make_unique<Device>();
@@ -262,13 +326,12 @@ namespace sa
     void Engine::shutdown()
     {
         m_running = false;
-
-        if (m_sim_thread.joinable())
-        {
-            m_sim_quit = true;
-            m_sim_cv.notify_all();
-            m_sim_thread.join();
-        }
+        m_sim_quit = true;
+        bake_cancel();
+        m_sim_cv.notify_all();
+        if (m_bake_thread.joinable()) m_bake_thread.join();
+        if (m_echo_thread.joinable()) m_echo_thread.join();
+        if (m_sim_thread.joinable()) m_sim_thread.join();
 
         if (m_dev)
         {
@@ -292,15 +355,26 @@ namespace sa
             m_sounds.clear();
             m_next_source = 1;
             m_next_sound = 1;
+            m_echo.reset();
+            m_probes.clear();
+            m_next_probes = 1;
+            m_world.clear();
         }
         drop.clear();
+        echo_bury();      // the sources' echoes...
+        echo_bury();      // ...and then what they belonged to
+        m_echo_volume = 1.0f;
+        m_reverb_mode = 1;
+        m_echo_rate = 0;
+        m_echo_ms = 0;
+        m_sim_ms = 0;
 
         for (auto& kv : m_hrtfs) if (kv.second.h) iplHRTFRelease(&kv.second.h);
         m_hrtfs.clear();
         m_hrtf_current = 0;
         if (m_default_hrtf) iplHRTFRelease(&m_default_hrtf);
         if (m_sim) iplSimulatorRelease(&m_sim);
-        if (m_scene) iplSceneRelease(&m_scene);
+        m_side.destroy();
         if (m_ctx) iplContextRelease(&m_ctx);
 
         m_underruns = 0;
@@ -402,6 +476,26 @@ namespace sa
         {
             if (m_block_pos >= n)
             {
+                if (m_set.offline)
+                {
+                    // the simulations run here, at the same moments of the sound every time
+                    using clock = std::chrono::steady_clock;
+                    const auto s0 = clock::now();
+                    sim_step();
+                    const auto s1 = clock::now();
+                    m_sim_ms = m_sim_ms * 0.9 + std::chrono::duration<double, std::milli>(s1 - s0).count() * 0.1;
+                    m_echo_due -= (double)n;
+                    if (m_echo_due <= 0)
+                    {
+                        float rate = 10.0f;
+                        {
+                            std::lock_guard<std::mutex> lk(mtx);
+                            if (m_echo) rate = m_echo->set.rate;
+                        }
+                        if (echo_step()) m_echo_ms = std::chrono::duration<double, std::milli>(clock::now() - s1).count();
+                        m_echo_due = (double)m_set.sample_rate / rate;
+                    }
+                }
                 auto t0 = std::chrono::steady_clock::now();
                 render_block();
                 double used = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -439,7 +533,32 @@ namespace sa
             bool apply_dist, apply_air, apply_dir;
             DirectOut out;
             IPLVector3 pos;
+            int occlusion, transmission;
+            float reverb, refl, path;            // how loud each kind of echo is (0 = off)
+            std::shared_ptr<SourceEcho> echo;
+            IPLReflectionEffectParams refl_params;
+            bool refl_ok, path_ok, tail_only;
+            float path_eq[3], path_sh[kMaxChannels];
         };
+
+        void copy_echo(Snap& sn, const Source& s, const std::shared_ptr<Echo>& echo)
+        {
+            sn.refl_ok = sn.path_ok = false;
+            if (!echo || !s.echo || s.echo->echo != echo) { sn.echo.reset(); return; }
+            sn.echo = s.echo;
+            sn.refl_ok = s.echo->refl_ok;
+            sn.refl_params = s.echo->params;
+            sn.path_ok = s.echo->path_ok;
+            std::memcpy(sn.path_eq, s.echo->path_eq, sizeof(sn.path_eq));
+            std::memcpy(sn.path_sh, s.echo->path_sh, sizeof(sn.path_sh));
+        }
+    }
+
+    // Leaves everything up to 0.7 alone and bends louder sound smoothly towards 1, without a step
+    static float soft_limit(float v)
+    {
+        const float knee = 0.7f, a = std::fabs(v);
+        return a <= knee ? v : std::copysign(knee + (1.0f - knee) * std::tanh((a - knee) / (1.0f - knee)), v);
     }
 
     void Engine::render_block()
@@ -450,9 +569,16 @@ namespace sa
 
         // ---- copy what this block needs, under the lock
         static thread_local std::vector<Snap> snaps;
+        static thread_local std::vector<Source*> tails;
         snaps.clear();
+        tails.clear();
         IPLVector3 lis_pos{}, lis_fwd{}, lis_up{};
         IPLHRTF hrtf = nullptr;
+        std::shared_ptr<Echo> echo;
+        IPLReflectionEffectParams reverb_params{};
+        bool reverb_ok = false;
+        float room_gain = 0;
+        IPLCoordinateSpace3 lis_space{};
         const bool paused = m_paused.load();
         const float master = m_master.load();
         {
@@ -460,9 +586,17 @@ namespace sa
             if (!m_running) { std::fill(m_block.begin(), m_block.end(), 0.0f); return; }
             lis_pos = to_ipl(m_lis_pos);
             Vec3 f = m_lis_fwd, u = m_lis_up;
-            if (m_left_handed) { f.z = -f.z; u.z = -u.z; }
+            if (m_world.frame.left_handed) { f.z = -f.z; u.z = -u.z; }
             lis_fwd = ipl(norm(f, {0, 0, -1}));
             lis_up = ipl(norm(u, {0, 1, 0}));
+            lis_space = listener_space();
+            if (m_echo && !paused)
+            {
+                echo = m_echo;
+                reverb_params = echo->reverb_params;
+                reverb_ok = echo->reverb_ok;
+                room_gain = echo->room_gain;
+            }
             hrtf = current_hrtf();
             if (!paused)
             {
@@ -470,7 +604,13 @@ namespace sa
                 {
                     Source& s = *kv.second;
                     SourceDesc& d = s.d;
-                    if (d.state != State::Playing || !d.sound || d.sound->frames == 0) continue;
+                    if (d.state != State::Playing || !d.sound || d.sound->frames == 0)
+                    {
+                        if (s.echo && !s.echo->idle) tails.push_back(&s);
+                        continue;
+                    }
+                    // its first simulation run (a few milliseconds away) says how far it is and whether a wall is in the way
+                    if (d.spatialize != Spatialize::Off && !s.out.valid) continue;
                     if (d.seek >= 0.0)
                     {
                         d.cursor = std::clamp(d.seek * (double)m_set.sample_rate, 0.0, (double)d.sound->frames);
@@ -491,15 +631,106 @@ namespace sa
                     sn.apply_dir = d.dipole_weight > 0.0f;
                     sn.out = s.out;
                     sn.pos = to_ipl(d.pos);
-                    snaps.push_back(sn);
+                    sn.occlusion = d.occlusion;
+                    sn.transmission = d.transmission;
+                    sn.reverb = d.reverb;
+                    sn.refl = d.refl_mode != 0 ? d.refl_level : 0.0f;
+                    sn.path = d.pathing ? d.path_level : 0.0f;
+                    sn.tail_only = false;
+                    copy_echo(sn, s, echo);
+                    snaps.push_back(std::move(sn));
+                }
+                // stopped or destroyed, but their echo still rings
+                for (auto& s : m_dead) if (s->echo && !s->echo->idle) tails.push_back(s.get());
+                for (Source* s : tails)
+                {
+                    Snap sn{};
+                    sn.src = s;
+                    sn.tail_only = true;
+                    copy_echo(sn, *s, echo);
+                    if (sn.echo) snaps.push_back(std::move(sn));
                 }
             }
         }
+
+        if (echo)
+        {
+            std::fill(echo->bus.begin(), echo->bus.end(), 0.0f);
+            std::fill(echo->send.begin(), echo->send.end(), 0.0f);
+        }
+        const float echo_volume = m_echo_volume.load();
+        const float glide = 1.0f - std::exp(-(float)n / ((float)m_set.sample_rate * 0.03f));
+        bool bus_used = false;
+        // Parametric: as loud as a room of this size, and silent where nothing comes back (0.1 s is Steam Audio's shortest)
+        auto echo_gain = [&](const IPLReflectionEffectParams& p)
+        {
+            if (!echo || echo->type != IPL_REFLECTIONEFFECTTYPE_PARAMETRIC) return 1.0f;
+            const float t = std::max({p.reverbTimes[0], p.reverbTimes[1], p.reverbTimes[2]});
+            return room_gain * std::clamp((t - 0.1f) * 20.0f, 0.0f, 1.0f);
+        };
+
+        // A source's own echo and paths. in: its plain sound with the volume in it, or nullptr when it has stopped
+        auto echo_source = [&](Snap& sn, const float* in, float seen)
+        {
+            if (!sn.echo || !echo) return;
+            SourceEcho& se = *sn.echo;
+            const int blocks = (int)std::ceil(echo->set.duration * (float)m_set.sample_rate / (float)n) + 2;
+            // the input, gliding to its level
+            auto feed = [&](float& level, float target)
+            {
+                const float a = level, step = (target - a) / (float)n;
+                for (int i = 0; i < n; ++i) m_direct[(size_t)i] = in ? in[i] * (a + step * (float)i) : 0.0f;
+                const bool sound = in && (a > 0.0f || target > 0.0f);
+                level = in ? target : 0.0f;
+                return sound;
+            };
+            float* in_ch[1] = {m_direct.data()};
+            IPLAudioBuffer in_buf{1, n, in_ch};
+            if (se.fx && sn.refl_ok)
+            {
+                if (feed(se.level, sn.refl * echo_gain(sn.refl_params))) se.tail = blocks + (int)(std::max({sn.refl_params.reverbTimes[0], sn.refl_params.reverbTimes[1], sn.refl_params.reverbTimes[2], 0.0f}) *
+                                                                      (echo->type == IPL_REFLECTIONEFFECTTYPE_CONVOLUTION ? 0.0f : (float)m_set.sample_rate / (float)n));
+                if (se.tail > 0)
+                {
+                    --se.tail;
+                    float* out_ch[kMaxChannels];
+                    for (int c = 0; c < echo->channels; ++c) out_ch[c] = &echo->tmp[(size_t)c * (size_t)n];
+                    IPLAudioBuffer out_buf{echo->channels, n, out_ch};
+                    if (!echo->mixer) std::fill(echo->tmp.begin(), echo->tmp.end(), 0.0f);
+                    iplReflectionEffectApply(se.fx, &sn.refl_params, &in_buf, &out_buf, echo->mixer);
+                    if (!echo->mixer) for (size_t i = 0; i < echo->bus.size(); ++i) echo->bus[i] += echo->tmp[i];
+                    bus_used = true;
+                }
+            }
+            if (se.path && sn.path_ok)
+            {
+                // where the source is in plain sight, the direct sound is already there
+                if (feed(se.path_gain, sn.path * (1.0f - seen))) se.path_tail = 8;
+                if (se.path_tail > 0)
+                {
+                    --se.path_tail;
+                    IPLPathEffectParams pp{};
+                    std::memcpy(pp.eqCoeffs, sn.path_eq, sizeof(sn.path_eq));
+                    pp.shCoeffs = sn.path_sh;
+                    pp.order = echo->set.order;
+                    pp.binaural = IPL_TRUE;
+                    pp.hrtf = hrtf;
+                    pp.listener = lis_space;
+                    pp.normalizeEQ = IPL_FALSE;
+                    float* st_ch[2] = {m_stereo_tmp.data(), m_stereo_tmp.data() + n};
+                    IPLAudioBuffer st_buf{2, n, st_ch};
+                    iplPathEffectApply(se.path, &pp, &in_buf, &st_buf);
+                    for (int i = 0; i < n; ++i) { m_left[i] += st_ch[0][i]; m_right[i] += st_ch[1][i]; }
+                }
+            }
+            se.idle = se.tail <= 0 && se.path_tail <= 0;
+        };
 
         // ---- render each source without the lock
         for (Snap& sn : snaps)
         {
             Source& s = *sn.src;
+            if (sn.tail_only) { echo_source(sn, nullptr, 0.0f); continue; }
             const Sound& snd = *sn.sound;
             const int ch = snd.channels;
             const double frames = (double)snd.frames;
@@ -546,11 +777,26 @@ namespace sa
             float g0 = s.fresh ? sn.gain : s.gain_prev;
             float g1 = sn.gain;
             s.gain_prev = g1;
+            const bool started = s.fresh;
             s.fresh = false;
             const float gstep = (g1 - g0) / (float)n;
 
+            // what goes into the listener's echo: its level glides too
+            const float send0 = started ? sn.reverb : s.send_prev, send1 = sn.reverb;
+            s.send_prev = send1;
+            const bool sends = echo && (send0 > 0.0f || send1 > 0.0f);
+            auto send = [&](const float* from)
+            {
+                for (int i = 0; i < n; ++i)
+                    echo->send[(size_t)i] += from[i] * (g0 + gstep * (float)i) * (send0 + (send1 - send0) * (float)i / (float)n);
+                echo->reverb_tail = -1;      // sound came in
+            };
+            float seen = 1.0f;
+            if (sn.echo) for (int i = 0; i < n; ++i) m_dry[(size_t)i] = m_mono[i] * (g0 + gstep * (float)i);
+
             if (sn.spatialize == Spatialize::Off)
             {
+                if (sends) send(m_mono.data());
                 for (int i = 0; i < n; ++i)
                 {
                     float g = g0 + gstep * (float)i;
@@ -574,22 +820,33 @@ namespace sa
                 if (sn.apply_dist) flags |= IPL_DIRECTEFFECTFLAGS_APPLYDISTANCEATTENUATION;
                 if (sn.apply_air) flags |= IPL_DIRECTEFFECTFLAGS_APPLYAIRABSORPTION;
                 if (sn.apply_dir) flags |= IPL_DIRECTEFFECTFLAGS_APPLYDIRECTIVITY;
+                if (sn.occlusion != 0)
+                {
+                    flags |= IPL_DIRECTEFFECTFLAGS_APPLYOCCLUSION;
+                    if (sn.transmission != 0) flags |= IPL_DIRECTEFFECTFLAGS_APPLYTRANSMISSION;
+                }
                 dp.flags = (IPLDirectEffectFlags)flags;
-                dp.transmissionType = IPL_TRANSMISSIONTYPE_FREQINDEPENDENT;
+                dp.transmissionType = sn.transmission == 2 ? IPL_TRANSMISSIONTYPE_FREQDEPENDENT : IPL_TRANSMISSIONTYPE_FREQINDEPENDENT;
+                // a wall that comes or goes is followed in about 30 ms, not in one jump
+                const float k = started ? 1.0f : glide;
+                s.occ += (sn.out.occlusion - s.occ) * k;
+                for (int b = 0; b < 3; ++b) s.trans[b] += (sn.out.transmission[b] - s.trans[b]) * k;
+                if (sn.occlusion != 0) seen = s.occ;
                 dp.distanceAttenuation = sn.out.valid ? sn.out.distance_attenuation : 1.0f;
                 for (int b = 0; b < 3; ++b)
                 {
                     dp.airAbsorption[b] = sn.out.valid ? sn.out.air[b] : 1.0f;
-                    dp.transmission[b] = 1.0f;
+                    dp.transmission[b] = s.trans[b];
                 }
                 dp.directivity = sn.out.valid ? sn.out.directivity : 1.0f;
-                dp.occlusion = 1.0f;
+                dp.occlusion = s.occ;
 
                 float* in_ch[1] = {m_mono.data()};
                 float* dir_ch[1] = {m_direct.data()};
                 IPLAudioBuffer in_buf{1, n, in_ch};
                 IPLAudioBuffer dir_buf{1, n, dir_ch};
                 iplDirectEffectApply(s.direct, &dp, &in_buf, &dir_buf);
+                if (sends) send(m_direct.data());
 
                 // direction of the source as the listener hears it
                 IPLVector3 dir = iplCalculateRelativeDirection(m_ctx, sn.pos, lis_pos, lis_fwd, lis_up);
@@ -632,6 +889,8 @@ namespace sa
                 }
             }
 
+            echo_source(sn, m_dry.data(), seen);
+
             // write the cursor back (unless the game seeked / restarted meanwhile)
             {
                 std::lock_guard<std::mutex> lk(mtx);
@@ -652,12 +911,70 @@ namespace sa
             }
         }
 
+        snaps.clear();      // lets go of the echoes
+
+        // ---- the listener's echo, and all echo from directions to two ears
+        if (echo)
+        {
+            Echo& e = *echo;
+            const int blocks = (int)std::ceil(e.set.duration * (float)m_set.sample_rate / (float)n) + 2;
+            if (e.reverb_tail < 0)
+                e.reverb_tail = blocks + (e.type == IPL_REFLECTIONEFFECTTYPE_CONVOLUTION ? 0 :
+                    (int)(std::max({reverb_params.reverbTimes[0], reverb_params.reverbTimes[1], reverb_params.reverbTimes[2], 0.0f}) * (float)m_set.sample_rate / (float)n));
+            float* bus_ch[kMaxChannels];
+            for (int c = 0; c < e.channels; ++c) bus_ch[c] = &e.bus[(size_t)c * (size_t)n];
+            IPLAudioBuffer bus_buf{e.channels, n, bus_ch};
+            if (reverb_ok && e.reverb_tail > 0)
+            {
+                --e.reverb_tail;
+                const float a = e.reverb_gain, b = echo_gain(reverb_params);
+                for (int i = 0; i < n; ++i) e.send[(size_t)i] *= a + (b - a) * (float)i / (float)n;
+                e.reverb_gain = b;
+                float* in_ch[1] = {e.send.data()};
+                IPLAudioBuffer in_buf{1, n, in_ch};
+                float* out_ch[kMaxChannels];
+                for (int c = 0; c < e.channels; ++c) out_ch[c] = &e.tmp[(size_t)c * (size_t)n];
+                IPLAudioBuffer out_buf{e.channels, n, out_ch};
+                if (!e.mixer) std::fill(e.tmp.begin(), e.tmp.end(), 0.0f);
+                iplReflectionEffectApply(e.reverb, &reverb_params, &in_buf, &out_buf, e.mixer);
+                if (!e.mixer) for (size_t i = 0; i < e.bus.size(); ++i) e.bus[i] += e.tmp[i];
+                bus_used = true;
+            }
+            if (bus_used) e.bus_tail = 8;
+            if (e.bus_tail > 0)
+            {
+                --e.bus_tail;
+                if (e.mixer && bus_used)
+                {
+                    IPLReflectionEffectParams mp{};
+                    mp.type = e.type;
+                    mp.numChannels = e.channels;
+                    mp.irSize = e.ir_size;
+                    iplReflectionMixerApply(e.mixer, &mp, &bus_buf);
+                }
+                IPLAmbisonicsDecodeEffectParams ap{};
+                ap.order = e.set.order;
+                ap.hrtf = hrtf;
+                ap.orientation = lis_space;
+                ap.binaural = IPL_TRUE;
+                float* st_ch[2] = {m_stereo_tmp.data(), m_stereo_tmp.data() + n};
+                IPLAudioBuffer st_buf{2, n, st_ch};
+                iplAmbisonicsDecodeEffectApply(e.decode, &ap, &bus_buf, &st_buf);
+                if (e.type == IPL_REFLECTIONEFFECTTYPE_PARAMETRIC) e.wide.run(st_ch[0], st_ch[1], n);
+                for (int i = 0; i < n; ++i)
+                {
+                    m_left[i] += st_ch[0][i] * echo_volume;
+                    m_right[i] += st_ch[1][i] * echo_volume;
+                }
+            }
+        }
+
         // ---- interleave + soft clip
         for (int i = 0; i < n; ++i)
         {
             float l = m_left[i], r = m_right[i];
-            if (l > 1.0f || l < -1.0f) l = std::tanh(l);
-            if (r > 1.0f || r < -1.0f) r = std::tanh(r);
+            l = soft_limit(l);
+            r = soft_limit(r);
             m_block[(size_t)i * 2] = l;
             m_block[(size_t)i * 2 + 1] = r;
         }
@@ -675,7 +992,9 @@ namespace sa
         int runs = 0;
         while (!m_sim_quit)
         {
+            const auto t0 = clock::now();
             sim_step();
+            m_sim_ms = m_sim_ms * 0.9 + std::chrono::duration<double, std::milli>(clock::now() - t0).count() * 0.1;
             ++runs;
             auto now = clock::now();
             double secs = std::chrono::duration<double>(now - window).count();
@@ -704,7 +1023,8 @@ namespace sa
         work.clear();
         ended.clear();
 
-        bool commit = false;
+        bool commit = false, new_walls = false;
+        SceneCopy walls;
         IPLSimulationSharedInputs shared{};
         {
             std::lock_guard<std::mutex> lk(mtx);
@@ -740,7 +1060,8 @@ namespace sa
                     s.sim_added = false;
                     commit = true;
                 }
-                if (done >= s.dead_at + 2 || !m_dev || !m_dev->dev_ok)
+                const bool rings = s.echo && !s.echo->idle && s.echo->echo == m_echo;
+                if ((done >= s.dead_at + 2 && !rings) || (!m_set.offline && (!m_dev || !m_dev->dev_ok)))
                 {
                     to_free.push_back(std::move(*it));
                     it = m_dead.erase(it);
@@ -748,11 +1069,12 @@ namespace sa
                 else ++it;
             }
 
-            const float u = m_units;
-            IPLVector3 lp = to_ipl(m_lis_pos);
-            Vec3 lf = m_lis_fwd, lu = m_lis_up;
-            if (m_left_handed) { lf.z = -lf.z; lu.z = -lu.z; }
-            shared.listener = make_space(lp, lf, lu);
+            if (m_world.version != m_side.version())
+            {
+                walls = m_world.snapshot();
+                new_walls = true;
+            }
+            shared.listener = listener_space();
 
             for (auto& kv : m_sources)
             {
@@ -768,44 +1090,7 @@ namespace sa
                 w.s = &s;
                 IPLSimulationInputs& in = w.in;
                 in.flags = IPL_SIMULATIONFLAGS_DIRECT;
-                in.directFlags = (IPLDirectSimulationFlags)(IPL_DIRECTSIMULATIONFLAGS_DISTANCEATTENUATION |
-                                                           IPL_DIRECTSIMULATIONFLAGS_AIRABSORPTION |
-                                                           IPL_DIRECTSIMULATIONFLAGS_DIRECTIVITY);
-                Vec3 f = d.fwd, up = d.up;
-                if (m_left_handed) { f.z = -f.z; up.z = -up.z; }
-                in.source = make_space(to_ipl(d.pos), f, up);
-
-                switch (d.dist_model)
-                {
-                case DistModel::Inverse:
-                    in.distanceAttenuationModel.type = IPL_DISTANCEATTENUATIONTYPE_INVERSEDISTANCE;
-                    in.distanceAttenuationModel.minDistance = std::max(0.001f, d.min_dist * u);
-                    break;
-                case DistModel::Linear:
-                    s.linear.min_m = d.min_dist * u;
-                    s.linear.max_m = d.max_dist * u;
-                    in.distanceAttenuationModel.type = IPL_DISTANCEATTENUATIONTYPE_CALLBACK;
-                    in.distanceAttenuationModel.callback = linear_attenuation;
-                    in.distanceAttenuationModel.userData = &s.linear;
-                    in.distanceAttenuationModel.dirty = IPL_TRUE;
-                    break;
-                default:
-                    in.distanceAttenuationModel.type = IPL_DISTANCEATTENUATIONTYPE_DEFAULT;
-                    break;
-                }
-
-                if (d.air_custom)
-                {
-                    in.airAbsorptionModel.type = IPL_AIRABSORPTIONTYPE_EXPONENTIAL;
-                    for (int b = 0; b < 3; ++b) in.airAbsorptionModel.coefficients[b] = d.air_coeffs[b];
-                }
-                else
-                {
-                    in.airAbsorptionModel.type = IPL_AIRABSORPTIONTYPE_DEFAULT;
-                }
-
-                in.directivity.dipoleWeight = std::clamp(d.dipole_weight, 0.0f, 1.0f);
-                in.directivity.dipolePower = std::max(0.0f, d.dipole_power);
+                fill_inputs(in, d, s.linear);
 
                 Vec3 diff{d.pos.x - m_lis_pos.x, d.pos.y - m_lis_pos.y, d.pos.z - m_lis_pos.z};
                 w.distance = len(diff);
@@ -818,6 +1103,10 @@ namespace sa
         to_free.clear();
 
         // ---- simulate (only this thread touches the simulator)
+        if (new_walls)
+        {
+            if (m_side.sync(walls)) commit = true;
+        }
         if (commit) iplSimulatorCommit(m_sim);
         iplSimulatorSetSharedInputs(m_sim, IPL_SIMULATIONFLAGS_DIRECT, &shared);
         for (Work& w : work) iplSourceSetInputs(w.s->sim, IPL_SIMULATIONFLAGS_DIRECT, &w.in);
@@ -833,6 +1122,8 @@ namespace sa
                 out.distance_attenuation = o.direct.distanceAttenuation;
                 for (int b = 0; b < 3; ++b) out.air[b] = o.direct.airAbsorption[b];
                 out.directivity = o.direct.directivity;
+                out.occlusion = std::clamp(o.direct.occlusion, 0.0f, 1.0f);
+                for (int b = 0; b < 3; ++b) out.transmission[b] = std::clamp(o.direct.transmission[b], 0.0f, 1.0f);
                 out.distance = w.distance;
                 IPLVector3 dir = iplCalculateRelativeDirection(m_ctx, w.in.source.origin, shared.listener.origin,
                                                                shared.listener.ahead, shared.listener.up);
@@ -842,15 +1133,71 @@ namespace sa
             }
         }
 
+        m_side_version = m_side.version();
+
         // ---- callbacks, outside every lock
         for (auto& e : ended) e.first.call(e.second);
         ended.clear();
     }
 
-    IPLVector3 Engine::to_ipl(Vec3 v) const
+    IPLCoordinateSpace3 Engine::listener_space() const
     {
-        const float u = m_units;
-        return IPLVector3{v.x * u, v.y * u, (m_left_handed ? -v.z : v.z) * u};
+        Vec3 f = m_lis_fwd, u = m_lis_up;
+        if (m_world.frame.left_handed) { f.z = -f.z; u.z = -u.z; }
+        return make_space(to_ipl(m_lis_pos), f, u);
+    }
+
+    // What both simulators need to know about a source
+    void Engine::fill_inputs(IPLSimulationInputs& in, const SourceDesc& d, LinearRange& linear) const
+    {
+        const float u = m_world.frame.units;
+        int flags = IPL_DIRECTSIMULATIONFLAGS_DISTANCEATTENUATION | IPL_DIRECTSIMULATIONFLAGS_AIRABSORPTION | IPL_DIRECTSIMULATIONFLAGS_DIRECTIVITY;
+        if (d.occlusion != 0)
+        {
+            flags |= IPL_DIRECTSIMULATIONFLAGS_OCCLUSION;
+            if (d.transmission != 0) flags |= IPL_DIRECTSIMULATIONFLAGS_TRANSMISSION;
+        }
+        in.directFlags = (IPLDirectSimulationFlags)flags;
+        in.occlusionType = d.occlusion == 2 ? IPL_OCCLUSIONTYPE_VOLUMETRIC : IPL_OCCLUSIONTYPE_RAYCAST;
+        in.occlusionRadius = d.occlusion_radius * u;
+        in.numOcclusionSamples = d.occlusion_samples;
+        in.numTransmissionRays = d.max_walls * 2 + 1;    // Steam Audio counts surfaces, from both ends in turn
+
+        Vec3 f = d.fwd, up = d.up;
+        if (m_world.frame.left_handed) { f.z = -f.z; up.z = -up.z; }
+        in.source = make_space(to_ipl(d.pos), f, up);
+
+        switch (d.dist_model)
+        {
+        case DistModel::Inverse:
+            in.distanceAttenuationModel.type = IPL_DISTANCEATTENUATIONTYPE_INVERSEDISTANCE;
+            in.distanceAttenuationModel.minDistance = std::max(0.001f, d.min_dist * u);
+            break;
+        case DistModel::Linear:
+            linear.min_m = d.min_dist * u;
+            linear.max_m = d.max_dist * u;
+            in.distanceAttenuationModel.type = IPL_DISTANCEATTENUATIONTYPE_CALLBACK;
+            in.distanceAttenuationModel.callback = linear_attenuation;
+            in.distanceAttenuationModel.userData = &linear;
+            in.distanceAttenuationModel.dirty = IPL_TRUE;
+            break;
+        default:
+            in.distanceAttenuationModel.type = IPL_DISTANCEATTENUATIONTYPE_DEFAULT;
+            break;
+        }
+
+        if (d.air_custom)
+        {
+            in.airAbsorptionModel.type = IPL_AIRABSORPTIONTYPE_EXPONENTIAL;
+            for (int b = 0; b < 3; ++b) in.airAbsorptionModel.coefficients[b] = d.air_coeffs[b];
+        }
+        else
+        {
+            in.airAbsorptionModel.type = IPL_AIRABSORPTIONTYPE_DEFAULT;
+        }
+
+        in.directivity.dipoleWeight = std::clamp(d.dipole_weight, 0.0f, 1.0f);
+        in.directivity.dipolePower = std::max(0.0f, d.dipole_power);
     }
 
     // ------------------------------------------------------------------------------------------------------------------
@@ -860,13 +1207,16 @@ namespace sa
     void Engine::set_units(float meters_per_unit)
     {
         std::lock_guard<std::mutex> lk(mtx);
-        m_units = meters_per_unit > 0.0f ? meters_per_unit : 1.0f;
+        const float u = meters_per_unit > 0.0f ? meters_per_unit : 1.0f;
+        if (u != m_world.frame.units) ++m_world.version;
+        m_world.frame.units = u;
     }
 
     void Engine::set_left_handed(bool lh)
     {
         std::lock_guard<std::mutex> lk(mtx);
-        m_left_handed = lh;
+        if (lh != m_world.frame.left_handed) ++m_world.version;
+        m_world.frame.left_handed = lh;
     }
 
     void Engine::listener_position(Vec3 p)
@@ -893,6 +1243,8 @@ namespace sa
             st.sources = (int)m_sources.size();
             for (auto& kv : m_sources) if (kv.second->d.state == State::Playing) st.sources_playing++;
             st.sounds = (int)m_sounds.size();
+            st.meshes = (int)m_world.meshes.size();
+            st.triangles = m_world.triangles();
         }
         st.dsp_load = m_dsp_load.load();
         st.underruns = m_underruns.load();
@@ -900,6 +1252,9 @@ namespace sa
         if (m_dev && m_dev->dev_ok) period += (double)m_dev->dev.playback.internalPeriodSizeInFrames * m_dev->dev.playback.internalPeriods;
         st.latency_ms = period * 1000.0 / (double)m_set.sample_rate;
         st.simulation_rate = m_sim_rate.load();
+        st.simulation_ms = m_sim_ms.load();
+        st.echo_ms = m_echo_ms.load();
+        st.echo_rate = m_echo_rate.load();
         return st;
     }
 

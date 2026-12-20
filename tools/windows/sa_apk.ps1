@@ -22,7 +22,9 @@ if (-not $commit) { $commit = "nocommit" } else { $commit = $commit.Trim() }
 if (git -C $repo status --porcelain 2>$null) { $commit += "-dirty" }
 $src = "$Out\src_$stamp"
 New-Item -ItemType Directory -Force $src | Out-Null
-robocopy $project $src /E /NFL /NDL /NJH /NJS /NP | Out-Null
+# without what Android does not use; and a file that is in use is an error after two tries, not an endless wait
+robocopy $project $src /E /R:2 /W:2 /XD source iOSSourceFromMac output /XF *.dll *.dylib /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "The project could not be copied (robocopy $LASTEXITCODE)" }
 # the native libraries first: tools\windows\sa_android.ps1 (on a machine with an NDK)
 foreach ($l in 'arm64-v8a', 'x86_64') {
     if (-not (Test-Path "$src\extensions\GMSteamAudio\AndroidSource\libs\$l\libGMSteamAudio.so")) { throw "Missing libGMSteamAudio.so for $l" }

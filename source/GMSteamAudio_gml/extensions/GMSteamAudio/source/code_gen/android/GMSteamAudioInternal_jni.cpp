@@ -175,10 +175,10 @@ static jdouble __JNI_WRAPPER__steam_audio_is_initialized_A298B4941CAC(JNIEnv* /*
     return static_cast<jdouble>(__ret);
 }
 
-// steam_audio_last_error JNI wrapper signature: ()Ljava/lang/String;
-static jstring __JNI_WRAPPER__steam_audio_last_error_BD9DBBA4C1E0(JNIEnv* env, jclass /* GMSteamAudioBridge */)
+// __steam_audio_last_error JNI wrapper signature: ()Ljava/lang/String;
+static jstring __JNI_WRAPPER____steam_audio_last_error_65C16AF888D5(JNIEnv* env, jclass /* GMSteamAudioBridge */)
 {
-    const char* __out = __EXT_NATIVE__steam_audio_last_error();
+    const char* __out = __EXT_NATIVE____steam_audio_last_error();
     jstring __j = __out ? env->NewStringUTF(__out) : nullptr;
     return __j;
 }
@@ -236,6 +236,19 @@ static jdouble __JNI_WRAPPER__steam_audio_set_units_5A1FCB6B7786(JNIEnv* /* env 
 static jdouble __JNI_WRAPPER__steam_audio_set_left_handed_CC8A6B4E5199(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble left_handed)
 {
     double __ret = __EXT_NATIVE__steam_audio_set_left_handed(static_cast<double>(left_handed));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_render JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_render_F64ECB15DAA4(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_render((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
     return static_cast<jdouble>(__ret);
 }
 
@@ -570,6 +583,320 @@ static jdouble __JNI_WRAPPER__steam_audio_source_get_info_8A84C261352B(JNIEnv* e
     return static_cast<jdouble>(__ret);
 }
 
+// steam_audio_material_create JNI wrapper signature: (DDDDDDD)D
+static jdouble __JNI_WRAPPER__steam_audio_material_create_A2239D2222A5(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble absorption_low, jdouble absorption_mid, jdouble absorption_high, jdouble scattering, jdouble transmission_low, jdouble transmission_mid, jdouble transmission_high)
+{
+    double __ret = __EXT_NATIVE__steam_audio_material_create(static_cast<double>(absorption_low), static_cast<double>(absorption_mid), static_cast<double>(absorption_high), static_cast<double>(scattering), static_cast<double>(transmission_low), static_cast<double>(transmission_mid), static_cast<double>(transmission_high));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_material_set JNI wrapper signature: (DDDDDDDD)D
+static jdouble __JNI_WRAPPER__steam_audio_material_set_CE4F5ABF1C47(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble material, jdouble absorption_low, jdouble absorption_mid, jdouble absorption_high, jdouble scattering, jdouble transmission_low, jdouble transmission_mid, jdouble transmission_high)
+{
+    double __ret = __EXT_NATIVE__steam_audio_material_set(static_cast<double>(material), static_cast<double>(absorption_low), static_cast<double>(absorption_mid), static_cast<double>(absorption_high), static_cast<double>(scattering), static_cast<double>(transmission_low), static_cast<double>(transmission_mid), static_cast<double>(transmission_high));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_material_destroy JNI wrapper signature: (D)D
+static jdouble __JNI_WRAPPER__steam_audio_material_destroy_9A4AA8A77830(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble material)
+{
+    double __ret = __EXT_NATIVE__steam_audio_material_destroy(static_cast<double>(material));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_mesh_create_box JNI wrapper signature: (DDDDDDD)D
+static jdouble __JNI_WRAPPER__steam_audio_mesh_create_box_DDB0AA2E4A6A(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble x1, jdouble y1, jdouble z1, jdouble x2, jdouble y2, jdouble z2, jdouble material)
+{
+    double __ret = __EXT_NATIVE__steam_audio_mesh_create_box(static_cast<double>(x1), static_cast<double>(y1), static_cast<double>(z1), static_cast<double>(x2), static_cast<double>(y2), static_cast<double>(z2), static_cast<double>(material));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_mesh_create_buffer JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_mesh_create_buffer_542100294082(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_mesh_create_buffer((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_mesh_create_instance JNI wrapper signature: (D)D
+static jdouble __JNI_WRAPPER__steam_audio_mesh_create_instance_79A7454A9B55(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble mesh)
+{
+    double __ret = __EXT_NATIVE__steam_audio_mesh_create_instance(static_cast<double>(mesh));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_mesh_set_transform JNI wrapper signature: (DDDDDDDDDD)D
+static jdouble __JNI_WRAPPER__steam_audio_mesh_set_transform_CE68B0E6C705(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble mesh, jdouble x, jdouble y, jdouble z, jdouble xrotation, jdouble yrotation, jdouble zrotation, jdouble xscale, jdouble yscale, jdouble zscale)
+{
+    double __ret = __EXT_NATIVE__steam_audio_mesh_set_transform(static_cast<double>(mesh), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), static_cast<double>(xrotation), static_cast<double>(yrotation), static_cast<double>(zrotation), static_cast<double>(xscale), static_cast<double>(yscale), static_cast<double>(zscale));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_mesh_set_material JNI wrapper signature: (DD)D
+static jdouble __JNI_WRAPPER__steam_audio_mesh_set_material_052AEE443366(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble mesh, jdouble material)
+{
+    double __ret = __EXT_NATIVE__steam_audio_mesh_set_material(static_cast<double>(mesh), static_cast<double>(material));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_mesh_set_enabled JNI wrapper signature: (DD)D
+static jdouble __JNI_WRAPPER__steam_audio_mesh_set_enabled_AB29064EDBF1(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble mesh, jdouble enabled)
+{
+    double __ret = __EXT_NATIVE__steam_audio_mesh_set_enabled(static_cast<double>(mesh), static_cast<double>(enabled));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_mesh_destroy JNI wrapper signature: (D)D
+static jdouble __JNI_WRAPPER__steam_audio_mesh_destroy_7D941C647D11(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble mesh)
+{
+    double __ret = __EXT_NATIVE__steam_audio_mesh_destroy(static_cast<double>(mesh));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_scene_clear JNI wrapper signature: ()D
+static jdouble __JNI_WRAPPER__steam_audio_scene_clear_AB6D797C6A72(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */)
+{
+    double __ret = __EXT_NATIVE__steam_audio_scene_clear();
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_scene_is_ready JNI wrapper signature: ()D
+static jdouble __JNI_WRAPPER__steam_audio_scene_is_ready_14C3B4056F8B(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */)
+{
+    double __ret = __EXT_NATIVE__steam_audio_scene_is_ready();
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_source_set_occlusion JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_source_set_occlusion_D3664E91CDD4(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_source_set_occlusion((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_source_set_transmission JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_source_set_transmission_7BC7CF261B94(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_source_set_transmission((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_reflections_start JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_reflections_start_D9FDC7ADD695(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_reflections_start((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_reflections_stop JNI wrapper signature: ()D
+static jdouble __JNI_WRAPPER__steam_audio_reflections_stop_502F08EECC6F(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */)
+{
+    double __ret = __EXT_NATIVE__steam_audio_reflections_stop();
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_reflections_set_volume JNI wrapper signature: (D)D
+static jdouble __JNI_WRAPPER__steam_audio_reflections_set_volume_9939E9D95FB6(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble volume)
+{
+    double __ret = __EXT_NATIVE__steam_audio_reflections_set_volume(static_cast<double>(volume));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_reverb_set_mode JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_reverb_set_mode_DA0E28B1957F(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_reverb_set_mode((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_reverb_get_info JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_reverb_get_info_11CCDFCC59F0(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __ret_buffer, jdouble __ret_buffer_length)
+{
+    void* __ret_buffer_ptr = env->GetDirectBufferAddress(__ret_buffer);
+    jlong __ret_buffer_cap = env->GetDirectBufferCapacity(__ret_buffer);
+    if (!__ret_buffer_ptr || __ret_buffer_cap <= 0) {
+        throwIAE(env, "__ret_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_reverb_get_info((char *)__ret_buffer_ptr, static_cast<double>(__ret_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_source_set_reverb JNI wrapper signature: (DD)D
+static jdouble __JNI_WRAPPER__steam_audio_source_set_reverb_90A4E97283DA(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble source, jdouble level)
+{
+    double __ret = __EXT_NATIVE__steam_audio_source_set_reverb(static_cast<double>(source), static_cast<double>(level));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_source_set_reflections JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_source_set_reflections_6E693475C44D(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_source_set_reflections((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_source_set_pathing JNI wrapper signature: (DDD)D
+static jdouble __JNI_WRAPPER__steam_audio_source_set_pathing_0841D4A7FC86(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble source, jdouble enabled, jdouble level)
+{
+    double __ret = __EXT_NATIVE__steam_audio_source_set_pathing(static_cast<double>(source), static_cast<double>(enabled), static_cast<double>(level));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_create JNI wrapper signature: ()D
+static jdouble __JNI_WRAPPER__steam_audio_probes_create_18AB929FA595(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */)
+{
+    double __ret = __EXT_NATIVE__steam_audio_probes_create();
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_add JNI wrapper signature: (DDDDD)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_add_3AF464BA3119(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble probes, jdouble x, jdouble y, jdouble z, jdouble radius)
+{
+    double __ret = __EXT_NATIVE__steam_audio_probes_add(static_cast<double>(probes), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), static_cast<double>(radius));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_add_floor JNI wrapper signature: (DDDDDDDDDDDD)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_add_floor_18752ADF7E71(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble probes, jdouble x1, jdouble y1, jdouble z1, jdouble x2, jdouble y2, jdouble z2, jdouble spacing, jdouble height, jdouble up_x, jdouble up_y, jdouble up_z)
+{
+    double __ret = __EXT_NATIVE__steam_audio_probes_add_floor(static_cast<double>(probes), static_cast<double>(x1), static_cast<double>(y1), static_cast<double>(z1), static_cast<double>(x2), static_cast<double>(y2), static_cast<double>(z2), static_cast<double>(spacing), static_cast<double>(height), static_cast<double>(up_x), static_cast<double>(up_y), static_cast<double>(up_z));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_add_source_point JNI wrapper signature: (DDDDD)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_add_source_point_7116B2B0416B(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble probes, jdouble x, jdouble y, jdouble z, jdouble radius)
+{
+    double __ret = __EXT_NATIVE__steam_audio_probes_add_source_point(static_cast<double>(probes), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), static_cast<double>(radius));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_get_count JNI wrapper signature: (D)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_get_count_38E274E7E431(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble probes)
+{
+    double __ret = __EXT_NATIVE__steam_audio_probes_get_count(static_cast<double>(probes));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_get_position JNI wrapper signature: (DDLjava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_get_position_5CECCF1215BB(JNIEnv* env, jclass /* GMSteamAudioBridge */, jdouble probes, jdouble index, jobject __ret_buffer, jdouble __ret_buffer_length)
+{
+    void* __ret_buffer_ptr = env->GetDirectBufferAddress(__ret_buffer);
+    jlong __ret_buffer_cap = env->GetDirectBufferCapacity(__ret_buffer);
+    if (!__ret_buffer_ptr || __ret_buffer_cap <= 0) {
+        throwIAE(env, "__ret_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_probes_get_position(static_cast<double>(probes), static_cast<double>(index), (char *)__ret_buffer_ptr, static_cast<double>(__ret_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_bake JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_bake_E406D9E1EE76(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_probes_bake((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_bake_cancel JNI wrapper signature: ()D
+static jdouble __JNI_WRAPPER__steam_audio_bake_cancel_6DE77F0F2250(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */)
+{
+    double __ret = __EXT_NATIVE__steam_audio_bake_cancel();
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_use JNI wrapper signature: (DD)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_use_FF4B1D8B6873(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble probes, jdouble enabled)
+{
+    double __ret = __EXT_NATIVE__steam_audio_probes_use(static_cast<double>(probes), static_cast<double>(enabled));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_save JNI wrapper signature: (DLjava/lang/String;)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_save_36ABD45678A7(JNIEnv* env, jclass /* GMSteamAudioBridge */, jdouble probes, jstring path)
+{
+    UtfChars __pin_path(env, path);
+    double __ret = __EXT_NATIVE__steam_audio_probes_save(static_cast<double>(probes), (char *)__pin_path.c_str());
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_load JNI wrapper signature: (Ljava/lang/String;)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_load_53D3757573B2(JNIEnv* env, jclass /* GMSteamAudioBridge */, jstring path)
+{
+    UtfChars __pin_path(env, path);
+    double __ret = __EXT_NATIVE__steam_audio_probes_load((char *)__pin_path.c_str());
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_load_buffer JNI wrapper signature: (Ljava/nio/ByteBuffer;D)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_load_buffer_8CEFCB77EC7B(JNIEnv* env, jclass /* GMSteamAudioBridge */, jobject __arg_buffer, jdouble __arg_buffer_length)
+{
+    void* __arg_buffer_ptr = env->GetDirectBufferAddress(__arg_buffer);
+    jlong __arg_buffer_cap = env->GetDirectBufferCapacity(__arg_buffer);
+    if (!__arg_buffer_ptr || __arg_buffer_cap <= 0) {
+        throwIAE(env, "__arg_buffer must be a DIRECT ByteBuffer");
+        return 0.0;
+    }
+    double __ret = __EXT_NATIVE__steam_audio_probes_load_buffer((char *)__arg_buffer_ptr, static_cast<double>(__arg_buffer_length));
+    return static_cast<jdouble>(__ret);
+}
+
+// steam_audio_probes_destroy JNI wrapper signature: (D)D
+static jdouble __JNI_WRAPPER__steam_audio_probes_destroy_C22D2DAA0A37(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */, jdouble probes)
+{
+    double __ret = __EXT_NATIVE__steam_audio_probes_destroy(static_cast<double>(probes));
+    return static_cast<jdouble>(__ret);
+}
+
+// __steam_audio_check_library JNI wrapper signature: ()D
+static jdouble __JNI_WRAPPER____steam_audio_check_library_5BAD526E9B7E(JNIEnv* /* env */, jclass /* GMSteamAudioBridge */)
+{
+    double __ret = __EXT_NATIVE____steam_audio_check_library();
+    return static_cast<jdouble>(__ret);
+}
+
 // nativeRegister(Class callbackClass): cache callback + register all JNI wrappers
 extern "C" {
     JNIEXPORT void JNICALL Java_com_gamemaker_ExtensionCore_ExtBridge_GMSteamAudioBridge_nativeRegister(JNIEnv* env, jclass bridgeClass)
@@ -609,7 +936,7 @@ extern "C" {
             { "__EXT_JNI__steam_audio_init", "(Ljava/nio/ByteBuffer;DLjava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_init_291649F3A45E },
             { "__EXT_JNI__steam_audio_shutdown", "()D", (void*)__JNI_WRAPPER__steam_audio_shutdown_75354FEC1FCB },
             { "__EXT_JNI__steam_audio_is_initialized", "()D", (void*)__JNI_WRAPPER__steam_audio_is_initialized_A298B4941CAC },
-            { "__EXT_JNI__steam_audio_last_error", "()Ljava/lang/String;", (void*)__JNI_WRAPPER__steam_audio_last_error_BD9DBBA4C1E0 },
+            { "__EXT_JNI____steam_audio_last_error", "()Ljava/lang/String;", (void*)__JNI_WRAPPER____steam_audio_last_error_65C16AF888D5 },
             { "__EXT_JNI__steam_audio_get_version", "()Ljava/lang/String;", (void*)__JNI_WRAPPER__steam_audio_get_version_D22765A015CB },
             { "__EXT_JNI__steam_audio_get_stats", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_get_stats_FFE615411E4E },
             { "__EXT_JNI__steam_audio_set_master_volume", "(D)D", (void*)__JNI_WRAPPER__steam_audio_set_master_volume_9C436D07417E },
@@ -617,6 +944,7 @@ extern "C" {
             { "__EXT_JNI__steam_audio_set_paused", "(D)D", (void*)__JNI_WRAPPER__steam_audio_set_paused_89E6F04F0B48 },
             { "__EXT_JNI__steam_audio_set_units", "(D)D", (void*)__JNI_WRAPPER__steam_audio_set_units_5A1FCB6B7786 },
             { "__EXT_JNI__steam_audio_set_left_handed", "(D)D", (void*)__JNI_WRAPPER__steam_audio_set_left_handed_CC8A6B4E5199 },
+            { "__EXT_JNI__steam_audio_render", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_render_F64ECB15DAA4 },
             { "__EXT_JNI__steam_audio_device_count", "()D", (void*)__JNI_WRAPPER__steam_audio_device_count_9F4C0CC89050 },
             { "__EXT_JNI__steam_audio_device_name", "(D)Ljava/lang/String;", (void*)__JNI_WRAPPER__steam_audio_device_name_CE892B0A2F5A },
             { "__EXT_JNI__steam_audio_device_set", "(D)D", (void*)__JNI_WRAPPER__steam_audio_device_set_32A35DBB4AF0 },
@@ -657,6 +985,42 @@ extern "C" {
             { "__EXT_JNI__steam_audio_source_set_air_absorption_coefficients", "(DDDD)D", (void*)__JNI_WRAPPER__steam_audio_source_set_air_absorption_coefficients_170D23B48EF7 },
             { "__EXT_JNI__steam_audio_source_set_directivity", "(DDD)D", (void*)__JNI_WRAPPER__steam_audio_source_set_directivity_40D8E122150F },
             { "__EXT_JNI__steam_audio_source_get_info", "(DLjava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_source_get_info_8A84C261352B },
+            { "__EXT_JNI__steam_audio_material_create", "(DDDDDDD)D", (void*)__JNI_WRAPPER__steam_audio_material_create_A2239D2222A5 },
+            { "__EXT_JNI__steam_audio_material_set", "(DDDDDDDD)D", (void*)__JNI_WRAPPER__steam_audio_material_set_CE4F5ABF1C47 },
+            { "__EXT_JNI__steam_audio_material_destroy", "(D)D", (void*)__JNI_WRAPPER__steam_audio_material_destroy_9A4AA8A77830 },
+            { "__EXT_JNI__steam_audio_mesh_create_box", "(DDDDDDD)D", (void*)__JNI_WRAPPER__steam_audio_mesh_create_box_DDB0AA2E4A6A },
+            { "__EXT_JNI__steam_audio_mesh_create_buffer", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_mesh_create_buffer_542100294082 },
+            { "__EXT_JNI__steam_audio_mesh_create_instance", "(D)D", (void*)__JNI_WRAPPER__steam_audio_mesh_create_instance_79A7454A9B55 },
+            { "__EXT_JNI__steam_audio_mesh_set_transform", "(DDDDDDDDDD)D", (void*)__JNI_WRAPPER__steam_audio_mesh_set_transform_CE68B0E6C705 },
+            { "__EXT_JNI__steam_audio_mesh_set_material", "(DD)D", (void*)__JNI_WRAPPER__steam_audio_mesh_set_material_052AEE443366 },
+            { "__EXT_JNI__steam_audio_mesh_set_enabled", "(DD)D", (void*)__JNI_WRAPPER__steam_audio_mesh_set_enabled_AB29064EDBF1 },
+            { "__EXT_JNI__steam_audio_mesh_destroy", "(D)D", (void*)__JNI_WRAPPER__steam_audio_mesh_destroy_7D941C647D11 },
+            { "__EXT_JNI__steam_audio_scene_clear", "()D", (void*)__JNI_WRAPPER__steam_audio_scene_clear_AB6D797C6A72 },
+            { "__EXT_JNI__steam_audio_scene_is_ready", "()D", (void*)__JNI_WRAPPER__steam_audio_scene_is_ready_14C3B4056F8B },
+            { "__EXT_JNI__steam_audio_source_set_occlusion", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_source_set_occlusion_D3664E91CDD4 },
+            { "__EXT_JNI__steam_audio_source_set_transmission", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_source_set_transmission_7BC7CF261B94 },
+            { "__EXT_JNI__steam_audio_reflections_start", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_reflections_start_D9FDC7ADD695 },
+            { "__EXT_JNI__steam_audio_reflections_stop", "()D", (void*)__JNI_WRAPPER__steam_audio_reflections_stop_502F08EECC6F },
+            { "__EXT_JNI__steam_audio_reflections_set_volume", "(D)D", (void*)__JNI_WRAPPER__steam_audio_reflections_set_volume_9939E9D95FB6 },
+            { "__EXT_JNI__steam_audio_reverb_set_mode", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_reverb_set_mode_DA0E28B1957F },
+            { "__EXT_JNI__steam_audio_reverb_get_info", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_reverb_get_info_11CCDFCC59F0 },
+            { "__EXT_JNI__steam_audio_source_set_reverb", "(DD)D", (void*)__JNI_WRAPPER__steam_audio_source_set_reverb_90A4E97283DA },
+            { "__EXT_JNI__steam_audio_source_set_reflections", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_source_set_reflections_6E693475C44D },
+            { "__EXT_JNI__steam_audio_source_set_pathing", "(DDD)D", (void*)__JNI_WRAPPER__steam_audio_source_set_pathing_0841D4A7FC86 },
+            { "__EXT_JNI__steam_audio_probes_create", "()D", (void*)__JNI_WRAPPER__steam_audio_probes_create_18AB929FA595 },
+            { "__EXT_JNI__steam_audio_probes_add", "(DDDDD)D", (void*)__JNI_WRAPPER__steam_audio_probes_add_3AF464BA3119 },
+            { "__EXT_JNI__steam_audio_probes_add_floor", "(DDDDDDDDDDDD)D", (void*)__JNI_WRAPPER__steam_audio_probes_add_floor_18752ADF7E71 },
+            { "__EXT_JNI__steam_audio_probes_add_source_point", "(DDDDD)D", (void*)__JNI_WRAPPER__steam_audio_probes_add_source_point_7116B2B0416B },
+            { "__EXT_JNI__steam_audio_probes_get_count", "(D)D", (void*)__JNI_WRAPPER__steam_audio_probes_get_count_38E274E7E431 },
+            { "__EXT_JNI__steam_audio_probes_get_position", "(DDLjava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_probes_get_position_5CECCF1215BB },
+            { "__EXT_JNI__steam_audio_probes_bake", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_probes_bake_E406D9E1EE76 },
+            { "__EXT_JNI__steam_audio_bake_cancel", "()D", (void*)__JNI_WRAPPER__steam_audio_bake_cancel_6DE77F0F2250 },
+            { "__EXT_JNI__steam_audio_probes_use", "(DD)D", (void*)__JNI_WRAPPER__steam_audio_probes_use_FF4B1D8B6873 },
+            { "__EXT_JNI__steam_audio_probes_save", "(DLjava/lang/String;)D", (void*)__JNI_WRAPPER__steam_audio_probes_save_36ABD45678A7 },
+            { "__EXT_JNI__steam_audio_probes_load", "(Ljava/lang/String;)D", (void*)__JNI_WRAPPER__steam_audio_probes_load_53D3757573B2 },
+            { "__EXT_JNI__steam_audio_probes_load_buffer", "(Ljava/nio/ByteBuffer;D)D", (void*)__JNI_WRAPPER__steam_audio_probes_load_buffer_8CEFCB77EC7B },
+            { "__EXT_JNI__steam_audio_probes_destroy", "(D)D", (void*)__JNI_WRAPPER__steam_audio_probes_destroy_C22D2DAA0A37 },
+            { "__EXT_JNI____steam_audio_check_library", "()D", (void*)__JNI_WRAPPER____steam_audio_check_library_5BAD526E9B7E },
         };
 
         env->RegisterNatives(bridgeClass, methods, sizeof(methods)/sizeof(methods[0]));

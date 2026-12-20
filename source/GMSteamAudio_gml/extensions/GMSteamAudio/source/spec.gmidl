@@ -5,15 +5,16 @@ module GMSteamAudio;
 //
 // The extension runs its own audio engine (miniaudio) on its own threads: GameMaker's audio keeps working beside it
 // (music, UI), while the sounds you play here go through Steam Audio: HRTF / binaural rendering, distance
-// attenuation, air absorption, directivity (and, with a scene: occlusion, transmission, reflections, pathing).
+// attenuation, air absorption, directivity and, once you give it walls: occlusion, transmission, echo and paths.
 //
 // Units: positions are in your world units; steam_audio_set_units() says how many meters one unit is (default 1).
 // Axes: the extension never assumes an up axis. You give the listener's forward and up vectors; left-handed
 // worlds (GameMaker's default 3D camera: matrix_build_lookat + matrix_build_projection_perspective) are the default,
 // see steam_audio_set_left_handed().
-// Handles: sounds, sources and HRTFs are integers > 0. Functions that create something return the handle or a
+// Handles: sounds, sources, HRTFs, meshes, materials and probe sets are integers > 0. Functions that create something return the handle or a
 // negative SteamAudioError. Functions that change something return a SteamAudioError (Ok = 0).
 // Off-platform (HTML5 for now) every call returns undefined and does nothing.
+// Where the extension's library can't be loaded, steam_audio_init returns SteamAudioError.LibraryMissing.
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Enums
@@ -32,7 +33,8 @@ enum SteamAudioError : int32
     DecodeFailed = -7,
     InvalidArgument = -8,
     Unsupported = -9,
-    Busy = -10
+    Busy = -10,
+    LibraryMissing = -11   // the extension's library (or Steam Audio's) is missing or was blocked
 }
 
 // How a source is placed in space
@@ -77,6 +79,69 @@ enum SteamAudioPcmFormat : int32
     F32 = 1        // 32-bit float (buffer_f32), interleaved
 }
 
+// Ready-made wall materials: pass one wherever a function asks for a material
+[global, bind = typed_gml]
+enum SteamAudioMaterial : int32
+{
+    Generic = 0,
+    Brick = 1,
+    Concrete = 2,
+    Ceramic = 3,
+    Gravel = 4,
+    Carpet = 5,
+    Glass = 6,
+    Plaster = 7,
+    Wood = 8,
+    Metal = 9,
+    Stone = 10,
+    Curtain = 11
+}
+
+// What a wall between a source and the listener does
+[global, bind = typed_gml]
+enum SteamAudioOcclusion : int32
+{
+    Off = 0,        // walls are ignored (default)
+    Ray = 1,        // one ray: the source is heard or hidden. Cheapest
+    Volumetric = 2  // the source is a ball: it fades as it goes behind a corner
+}
+
+// What still comes through the wall
+[global, bind = typed_gml]
+enum SteamAudioTransmission : int32
+{
+    Off = 0,        // nothing
+    Simple = 1,     // the same amount of every tone
+    Full = 2        // low, middle and high tones each by their own amount (default): sounds muffled
+}
+
+// How the echo is made
+[global, bind = typed_gml]
+enum SteamAudioReflectionType : int32
+{
+    Auto = 0,         // Parametric on phones, Convolution elsewhere (default)
+    Parametric = 1,   // only the length of the echo in three tone bands. Very cheap, for phones
+    Hybrid = 2,       // the first part of the echo exactly, the rest as Parametric
+    Convolution = 3   // the whole echo exactly, each reflection with its direction. Most CPU
+}
+
+[global, bind = typed_gml]
+enum SteamAudioQuality : int32
+{
+    Low = 0,
+    Medium = 1,
+    High = 2
+}
+
+// Where the echo data comes from
+[global, bind = typed_gml]
+enum SteamAudioReflections : int32
+{
+    Off = 0,
+    Realtime = 1,   // worked out while the game runs
+    Baked = 2       // read from probes baked in advance
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Structs
 // ---------------------------------------------------------------------------------------------------------------------
@@ -100,6 +165,109 @@ class `[[SteamAudioSettings]]` prototype Object
     // How many sources can play at the same time. Default 64
     [field, type_hint = `int32?`]
     property max_sources : gmval { get; set; }
+
+    // true: opens no device and starts no threads. You get the sound with steam_audio_render. Default false
+    [field, type_hint = `bool?`]
+    property offline : gmval { get; set; }
+}
+
+// steam_audio_reflections_start(settings): every field is optional. quality fills in what you leave out
+[global]
+class `[[SteamAudioReflectionSettings]]` prototype Object
+{
+    [field, type_hint = `SteamAudioReflectionType?`]
+    property kind : gmval { get; set; }
+
+    // Low, Medium (default) or High
+    [field, type_hint = `SteamAudioQuality?`]
+    property quality : gmval { get; set; }
+
+    // Rays sent out from the listener on each run, and how many times each one bounces
+    [field, type_hint = `int32?`]
+    property rays : gmval { get; set; }
+    [field, type_hint = `int32?`]
+    property bounces : gmval { get; set; }
+
+    // Longest echo, in seconds (0.1..5)
+    [field, type_hint = `real?`]
+    property duration : gmval { get; set; }
+
+    // How exact the direction of the echo is: 0 (none) to 3
+    [field, type_hint = `int32?`]
+    property order : gmval { get; set; }
+
+    // Runs per second at most (1..60). Nothing runs while nothing has moved
+    [field, type_hint = `real?`]
+    property rate : gmval { get; set; }
+
+    // Threads that trace the rays. Default 1 (Low, Medium) or 2 (High)
+    [field, type_hint = `int32?`]
+    property threads : gmval { get; set; }
+
+    // How many sources can have their own echo or paths at the same time. Default 8
+    [field, type_hint = `int32?`]
+    property max_sources : gmval { get; set; }
+}
+
+// steam_audio_probes_bake(probes, settings, ...): every field is optional
+[global]
+class `[[SteamAudioBakeSettings]]` prototype Object
+{
+    // Echo of the place where the listener is. Default true
+    [field, type_hint = `bool?`]
+    property reverb : gmval { get; set; }
+
+    // Ways for sound through doors and round corners. Default false
+    [field, type_hint = `bool?`]
+    property pathing : gmval { get; set; }
+
+    // Default 8192 rays, 128 bounces
+    [field, type_hint = `int32?`]
+    property rays : gmval { get; set; }
+    [field, type_hint = `int32?`]
+    property bounces : gmval { get; set; }
+
+    // Longest echo, in seconds. Default 2
+    [field, type_hint = `real?`]
+    property duration : gmval { get; set; }
+
+    // 0 to 3, default 1. Not above the order of the game's steam_audio_reflections_start
+    [field, type_hint = `int32?`]
+    property order : gmval { get; set; }
+
+    // Default: half of the processor's threads
+    [field, type_hint = `int32?`]
+    property threads : gmval { get; set; }
+
+    // Pathing: probes farther apart than this don't see each other, and longer ways are forgotten. World units.
+    // Default 50 m and 100 m
+    [field, type_hint = `real?`]
+    property sight_range : gmval { get; set; }
+    [field, type_hint = `real?`]
+    property path_range : gmval { get; set; }
+}
+
+// What the simulation knows about the echo where the listener is
+[global]
+class `[[SteamAudioReverbInfo]]` prototype Object
+{
+    // The kind in use (never Auto)
+    [field, type_hint = `SteamAudioReflectionType`]
+    property kind : gmval { get; set; }
+    // Seconds until the echo has faded by 60 dB, in the low, mid and high bands. 0 with Convolution, which has no use for them
+    [field] property time_low : real { get; set; }
+    [field] property time_mid : real { get; set; }
+    [field] property time_high : real { get; set; }
+    // Simulation runs so far, so you can see when the first result is there
+    [field] property runs : int32 { get; set; }
+}
+
+[global]
+class `[[SteamAudioPosition]]` prototype Object
+{
+    [field] property x : real { get; set; }
+    [field] property y : real { get; set; }
+    [field] property z : real { get; set; }
 }
 
 [global]
@@ -119,6 +287,14 @@ class `[[SteamAudioStats]]` prototype Object
     [field] property latency_ms : real { get; set; }
     // Simulation runs per second (direct paths)
     [field] property simulation_rate : real { get; set; }
+    // Milliseconds of the last runs: direct paths with walls, and echo with paths. Both on their own threads
+    [field] property simulation_ms : real { get; set; }
+    [field] property reflections_ms : real { get; set; }
+    // Echo runs per second (0 while nothing moves)
+    [field] property reflections_rate : real { get; set; }
+    // The walls
+    [field] property meshes : int32 { get; set; }
+    [field] property triangles : int32 { get; set; }
 }
 
 // What the simulation computed for a source last time (for debug overlays and tuning)
@@ -135,6 +311,12 @@ class `[[SteamAudioSourceInfo]]` prototype Object
     [field] property air_absorption_high : real { get; set; }
     // Gain from the source's directivity towards the listener (0..1)
     [field] property directivity : real { get; set; }
+    // How much of the source the listener sees past the walls (1 = all, 0 = hidden)
+    [field] property occlusion : real { get; set; }
+    // What comes through the walls in the low, mid and high bands (0..1). 1 when no wall is in the way
+    [field] property transmission_low : real { get; set; }
+    [field] property transmission_mid : real { get; set; }
+    [field] property transmission_high : real { get; set; }
     // Direction of the source as the listener hears it (unit vector: x right, y up, z ahead)
     [field] property direction_x : real { get; set; }
     [field] property direction_y : real { get; set; }
@@ -160,9 +342,9 @@ function steam_audio_shutdown() : unit;
 [global, bind = typed_gml]
 function steam_audio_is_initialized() : bool;
 
-// The last error as text ("" when the last call worked)
+// For steam_audio_last_error (script GMSteamAudio_Helpers), which also knows what to say when the library is missing
 [global, bind = typed_gml]
-function steam_audio_last_error() : string;
+function __steam_audio_last_error() : string;
 
 // "GMSteamAudio x.y.z (Steam Audio a.b.c)"
 [global, bind = typed_gml]
@@ -189,6 +371,11 @@ function steam_audio_set_units(meters_per_unit : real) : int32;
 // true (default): left-handed world, as GameMaker's 3D camera. false: right-handed (OpenGL / most 3D tools)
 [global, bind = typed_gml]
 function steam_audio_set_left_handed(left_handed : bool) : int32;
+
+// Only with settings.offline: writes `frames` stereo frames (2 x 32-bit float each) into the buffer, as fast as the
+// processor can. Walls and echo are worked out on the way, so the result is the same every time
+[global, bind = typed_gml]
+function steam_audio_render([type_hint = buffer] data, offset : int32, frames : int32) : int32;
 
 // ---- Output devices ----
 
@@ -357,3 +544,164 @@ function steam_audio_source_set_directivity(source : int32, dipole_weight : real
 
 [global, bind = typed_gml, type_hint = `SteamAudioSourceInfo?`]
 function steam_audio_source_get_info(source : int32) : gmval;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Scene: the walls that block sound and send back its echo
+// ---------------------------------------------------------------------------------------------------------------------
+// Changes take effect on the next simulation run. The work is done on the simulation threads, never in the call.
+
+// Your own material. All values 0..1. absorption: the part of the sound the surface swallows (1 = no echo).
+// scattering: 0 = reflects like a mirror, 1 = in all directions. transmission: what comes through a wall.
+// low is below 800 Hz, mid up to 8 kHz, high above. Returns a handle to use wherever a material is asked for
+[global, bind = typed_gml]
+function steam_audio_material_create(absorption_low : real, absorption_mid : real, absorption_high : real, scattering : real, transmission_low : real, transmission_mid : real, transmission_high : real) : int32;
+
+// Changes one of your own materials, on every mesh that uses it
+[global, bind = typed_gml]
+function steam_audio_material_set(material : int32, absorption_low : real, absorption_mid : real, absorption_high : real, scattering : real, transmission_low : real, transmission_mid : real, transmission_high : real) : int32;
+
+// Frees one of your own materials. Meshes that use it become Generic
+[global, bind = typed_gml]
+function steam_audio_material_destroy(material : int32) : int32;
+
+// A box between two opposite corners: a wall, a floor, a pillar
+[global, bind = typed_gml]
+function steam_audio_mesh_create_box(x1 : real, y1 : real, z1 : real, x2 : real, y2 : real, z2 : real, material : int32) : int32;
+
+// Triangles from a buffer, three vertices each. stride: bytes from one vertex to the next. position_offset: where x, y, z
+// (three buffer_f32) start inside a vertex. For a vertex buffer see steam_audio_mesh_create_vertex_buffer
+[global, bind = typed_gml]
+function steam_audio_mesh_create_buffer([type_hint = buffer] data, offset : int32, vertex_count : int32, stride : int32, position_offset : int32, material : int32) : int32;
+
+// Another copy of a mesh, with its own place and material. The triangles are shared
+[global, bind = typed_gml]
+function steam_audio_mesh_create_instance(mesh : int32) : int32;
+
+// Places a mesh, with the numbers of matrix_build: doors, lifts, vehicles. A mesh you never move is a little cheaper
+[global, bind = typed_gml]
+function steam_audio_mesh_set_transform(mesh : int32, x : real, y : real, z : real, xrotation : real, yrotation : real, zrotation : real, xscale : real, yscale : real, zscale : real) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_mesh_set_material(mesh : int32, material : int32) : int32;
+
+// false: sound goes through as if the mesh were not there
+[global, bind = typed_gml]
+function steam_audio_mesh_set_enabled(mesh : int32, enabled : bool) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_mesh_destroy(mesh : int32) : int32;
+
+// Removes every mesh
+[global, bind = typed_gml]
+function steam_audio_scene_clear() : int32;
+
+// true when the simulation uses all the changes you made
+[global, bind = typed_gml]
+function steam_audio_scene_is_ready() : bool;
+
+// Walls block this source. radius: size of the ball for Volumetric, in world units. samples: its points (1..128, 16 is
+// fine). Off by default
+[global, bind = typed_gml]
+function steam_audio_source_set_occlusion(source : int32, [type_hint = `SteamAudioOcclusion`] mode : gmval, radius : real, samples : int32) : int32;
+
+// What comes through when a wall blocks the source. max_walls: how many walls in a row count (1..8).
+// Only with occlusion. Default Full, 4
+[global, bind = typed_gml]
+function steam_audio_source_set_transmission(source : int32, [type_hint = `SteamAudioTransmission`] mode : gmval, max_walls : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Echo and paths
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Starts the echo simulation on its own thread. settings: a SteamAudioReflectionSettings struct or undefined. Call it
+// again to change the settings. Sources stay dry until steam_audio_source_set_reverb / _set_reflections
+[global, bind = typed_gml]
+function steam_audio_reflections_start([type_hint = `SteamAudioReflectionSettings?`] settings : gmval) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_reflections_stop() : int32;
+
+// Volume of all echo. Default 1
+[global, bind = typed_gml]
+function steam_audio_reflections_set_volume(volume : real) : int32;
+
+// Where the listener's own echo comes from: Realtime (default), Baked or Off
+[global, bind = typed_gml]
+function steam_audio_reverb_set_mode([type_hint = `SteamAudioReflections`] mode : gmval) : int32;
+
+[global, bind = typed_gml, type_hint = `SteamAudioReverbInfo?`]
+function steam_audio_reverb_get_info() : gmval;
+
+// How much of this source goes into the echo of the listener's room (0 = none, the default; 1 = natural). One echo for
+// all sources, so it costs the same for 1 or 64
+[global, bind = typed_gml]
+function steam_audio_source_set_reverb(source : int32, level : real) : int32;
+
+// The source's own echo, from where it stands: more exact, much more CPU (see max_sources). Baked needs a source point
+// near it in the probes. Off by default. Don't use it together with steam_audio_source_set_reverb
+[global, bind = typed_gml]
+function steam_audio_source_set_reflections(source : int32, [type_hint = `SteamAudioReflections`] mode : gmval, level : real) : int32;
+
+// The source is also heard through open doors and round corners, from the side of the opening. Needs probes baked with
+// pathing. Turns on Ray occlusion when the source has none
+[global, bind = typed_gml]
+function steam_audio_source_set_pathing(source : int32, enabled : bool, level : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Probes: places where the echo is worked out in advance
+// ---------------------------------------------------------------------------------------------------------------------
+
+// An empty set of probes
+[global, bind = typed_gml]
+function steam_audio_probes_create() : int32;
+
+// One probe. radius: how far it counts, in world units
+[global, bind = typed_gml]
+function steam_audio_probes_add(probes : int32, x : real, y : real, z : real, radius : real) : int32;
+
+// Probes every `spacing` units above all floors inside a box, `height` above the floor. up: which way is up in your world.
+// Returns how many were added, or a negative SteamAudioError
+[global, bind = typed_gml]
+function steam_audio_probes_add_floor(probes : int32, x1 : real, y1 : real, z1 : real, x2 : real, y2 : real, z2 : real, spacing : real, height : real, up_x : real, up_y : real, up_z : real) : int32;
+
+// Also bakes the echo of a source that stands here, for steam_audio_source_set_reflections(source, Baked, ...). The data
+// counts for sources up to `radius` from the point, and is stored in probes up to 100 m from it
+[global, bind = typed_gml]
+function steam_audio_probes_add_source_point(probes : int32, x : real, y : real, z : real, radius : real) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_probes_get_count(probes : int32) : int32;
+
+[global, bind = typed_gml, type_hint = `SteamAudioPosition?`]
+function steam_audio_probes_get_position(probes : int32, index : int32) : gmval;
+
+// Works out the data on other threads, with the walls as they are now. on_progress(part), part from 0 to 1, or undefined.
+// on_done(error) is called once. One bake at a time
+[global, bind = typed_gml]
+function steam_audio_probes_bake(probes : int32, [type_hint = `SteamAudioBakeSettings?`] settings : gmval, [type_hint = `func?`] on_progress : gmval, on_done : func) : int32;
+
+// Stops the bake. on_done gets SteamAudioError.Busy
+[global, bind = typed_gml]
+function steam_audio_bake_cancel() : int32;
+
+// Uses the probes' data (true) or stops using it. A set in use can't be changed or baked
+[global, bind = typed_gml]
+function steam_audio_probes_use(probes : int32, enabled : bool) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_probes_save(probes : int32, path : string) : int32;
+
+// Returns a new set of probes with its data, or a negative SteamAudioError. Use the same steam_audio_set_units and
+// steam_audio_set_left_handed as when it was baked
+[global, bind = typed_gml]
+function steam_audio_probes_load(path : string) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_probes_load_buffer([type_hint = buffer] data, offset : int32, size : int32) : int32;
+
+[global, bind = typed_gml]
+function steam_audio_probes_destroy(probes : int32) : int32;
+
+// For the wrappers: answers 4801 when the library is there
+[global, bind = typed_gml]
+function __steam_audio_check_library() : int32;

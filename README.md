@@ -1,36 +1,83 @@
 # GMSteamAudio
 
-3D sound for GameMaker with [Steam Audio](https://github.com/ValveSoftware/steam-audio): sound that seems to come from a
-place around the player (HRTF), gets quieter behind walls, and echoes like the room it is in. An extgen extension:
-`source/GMSteamAudio_gml/extensions/GMSteamAudio/source/spec.gmidl` lists every function.
+3D sound for GameMaker with [Steam Audio](https://github.com/ValveSoftware/steam-audio):
 
-Open `source/GMSteamAudio_gml/GMSteamAudio.yyp` for the demo.
+- **Place.** A sound seems to come from where it is (HRTF for headphones), fades with distance and air, and is louder where
+  its source points.
+- **Walls and doors.** Walls from boxes, your own triangles or a vertex buffer. They hide a sound and let some of it
+  through: stone nearly nothing, a curtain a lot. 12 materials, or your own. Doors can move.
+- **Echo.** A stone hall rings, a room full of curtains does not. Worked out while you play, or made in advance and loaded as a
+  file. A cheap kind for phones and a detailed one for computers.
+- **The way round.** A sound in the next room comes from the open doorway.
+
+The walls and the echo are worked out on their own threads; the game never waits for them.
+
+Start with the [guide](docs/GUIDE.md); [docs/FUNCTIONS.md](docs/FUNCTIONS.md) lists every function. Open
+`source/GMSteamAudio_gml/GMSteamAudio.yyp` for the demo. Its page "Walls and echo" has two rooms, a door and a choice of walls.
+
+To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` and the scripts `GMSteamAudio_API`,
+`GMSteamAudio_Helpers` and `ExtensionCore_api`.
 
 ## Platforms
 
-| Platform | Tested (2026-12-13, the demo's own test: all five pages) |
+| Platform | The demo's own test, 2026-12-19 and 20 |
 |---|---|
-| Windows x64 | passes |
-| macOS (Apple silicon and Intel in one file) | passes on an M1 |
-| Linux x64 | passes on Ubuntu 24.04 |
-| iOS | passes on an iPhone 13 |
-| Android (arm64, armv7, x86_64) | passes on an Android 15 emulator. No real phone yet |
+| Windows x64 | 240 checks pass, also together with GMRender3D and GMJolt in one project. Without `phonon.dll` the game starts and gets a clear error |
+| macOS (Apple silicon and Intel in one file) | 240 pass on an M1. No Intel Mac |
+| Linux x64 | 240 pass on Ubuntu 24.04 |
+| iOS 15 and newer | 240 pass on the simulator (arm64, Steam Audio's library re-marked for it) |
+| Android (arm64, armv7, x86_64) | 240 pass on the emulator (arm64, Android 15). The armv7 and x86_64 libraries are built, not run |
 | HTML5 | no |
 
-The test checks that sounds load, play, seek and end, that Steam Audio hears them on the correct side, and that the sound never breaks up. **No
-person has judged how it sounds yet.** A guide is still to be written.
+The test measures the sound itself: what a wall takes away in low, middle and high tones, that an open door gives it back, how long
+rooms echo, and that nothing clicks while things move. It also tries wrong calls, broken files and cleaning up.
 
-The test runs by itself when the environment variable `GMSA_AUTOTEST` is set: `tools/mac/autotest_mac.sh` on a Mac,
-`tools/windows/sa_apk.ps1 -Autotest` for an APK.
+**Not tried:** no person has judged how it sounds yet. The recordings of the test (`autotest_*.wav` in the save folder) are made for that.
+No real Android phone. The walls and echo have not run on a real iPhone; the rest did on an iPhone 13.
+
+## Processor time
+
+How much of one processor core it takes while the player walks, in a room with 60 boxes. Nearly all of the echo's part is on its own thread.
+100% is one whole core.
+
+| | 1 source | 16 sources | 64 sources |
+|---|---|---|---|
+| **Windows PC (older, Intel HD 630)**: walls only | 0.3% | 5% | 20% |
+| walls + `Parametric`, `Low`, the room's echo | 16% | 21% | 36% |
+| walls + `Parametric`, `Low`, own echo of each (8 at most) | 16% | 67% | 78% |
+| walls + `Convolution`, `Medium`, the room's echo | 68% | 74% | 91% |
+| **Mac mini M1**: walls only | 0.2% | 2% | 9% |
+| walls + `Parametric`, `Low`, the room's echo | 6% | 9% | 15% |
+| walls + `Parametric`, `Low`, own echo of each (8 at most) | 7% | 24% | 31% |
+| walls + `Convolution`, `Medium`, the room's echo | 28% | 30% | 37% |
+| **Android emulator on the same M1**: walls only | 0.8% | 4% | 15% |
+| walls + `Parametric`, `Low`, the room's echo | 8% | 11% | 23% |
+| walls + `Parametric`, `Low`, own echo of each (8 at most) | 9% | 31% | 40% |
+| walls + `Convolution`, `Medium`, the room's echo | 34% | 39% | 50% |
+
+The emulator runs on the Mac's own processor, so a real phone, above all a cheap one, will need more than its rows say.
+
+When nothing moves, the echo is not worked out again and its part falls to nearly nothing. Baked echo does not need it at all.
+
+Run it yourself: set the environment variable `GMSA_AUTOTEST` and start the demo (`tools/windows/autotest_windows.ps1`,
+`tools/mac/autotest_mac.sh`, `tools/mac/ios_sim.sh`, `tools/windows/sa_apk.ps1 -Autotest`). [docs/HANDOFF.md](docs/HANDOFF.md)
+explains the code and what we learned about Steam Audio.
+
+## Good to know
+
+- The cheap echo (`Parametric`) is close to the detailed one in hard rooms, but up to 11 dB quieter in small soft ones.
+- `Hybrid` ends a long echo too early. We don't recommend it.
+- Two walls one behind the other let through a little more than they should.
 
 ## Build the libraries
 
 They are in the repository. To build them again, download `steamaudio_4.8.1.zip` from
 [Steam Audio's releases](https://github.com/ValveSoftware/steam-audio/releases), unzip it, set `STEAMAUDIO_SDK_ROOT` to its
 `steamaudio` folder and use the CMake presets in `extensions/GMSteamAudio/source` (`win-x64-release`, `macos-release`,
-`linux-clang-x64-release`). Android: `tools/windows/sa_android.ps1`.
+`linux-clang-x64-release`, `ios-xcframework-native-release`). Windows also has `tools/windows/sa_build.ps1`, Android
+`tools/windows/sa_android.ps1`.
 
 ## Licence
 
 GMSteamAudio: free to use, also in games you sell. Your game's credits must say "Uses GMSteamAudio by Kaguva Games". See [LICENSE](LICENSE).
-Steam Audio: Apache License 2.0, Copyright 2017-2023 Valve Corporation.
+Steam Audio: Apache License 2.0, Copyright 2017-2023 Valve Corporation. The other parts: [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt).

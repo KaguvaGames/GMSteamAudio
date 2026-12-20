@@ -53,10 +53,10 @@ GMEXPORT double __EXT_NATIVE__steam_audio_is_initialized()
     return static_cast<double>(__result);
 }
 
-GMEXPORT char* __EXT_NATIVE__steam_audio_last_error()
+GMEXPORT char* __EXT_NATIVE____steam_audio_last_error()
 {
     static std::string __result;
-    __result = steam_audio_last_error();
+    __result = __steam_audio_last_error();
     return (char*)__result.c_str();
 }
 
@@ -104,6 +104,24 @@ GMEXPORT double __EXT_NATIVE__steam_audio_set_units(double meters_per_unit)
 GMEXPORT double __EXT_NATIVE__steam_audio_set_left_handed(double left_handed)
 {
     auto&& __result = steam_audio_set_left_handed(static_cast<bool>(left_handed));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_render(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: data, type: Buffer
+    gm::wire::GMBuffer data = __buffer_queue.front();
+    __buffer_queue.pop();
+
+    // field: offset, type: Int32
+    std::int32_t offset = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: frames, type: Int32
+    std::int32_t frames = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    auto&& __result = steam_audio_render(data, offset, frames);
     return static_cast<double>(__result);
 }
 
@@ -429,5 +447,326 @@ GMEXPORT double __EXT_NATIVE__steam_audio_source_get_info(double source, char* _
     // return: __result, type: optional<struct SteamAudioSourceInfo>
     gm::wire::codec::writeValue(__bw, __result);
     return 0;
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_material_create(double absorption_low, double absorption_mid, double absorption_high, double scattering, double transmission_low, double transmission_mid, double transmission_high)
+{
+    auto&& __result = steam_audio_material_create(static_cast<double>(absorption_low), static_cast<double>(absorption_mid), static_cast<double>(absorption_high), static_cast<double>(scattering), static_cast<double>(transmission_low), static_cast<double>(transmission_mid), static_cast<double>(transmission_high));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_material_set(double material, double absorption_low, double absorption_mid, double absorption_high, double scattering, double transmission_low, double transmission_mid, double transmission_high)
+{
+    auto&& __result = steam_audio_material_set(static_cast<std::int32_t>(material), static_cast<double>(absorption_low), static_cast<double>(absorption_mid), static_cast<double>(absorption_high), static_cast<double>(scattering), static_cast<double>(transmission_low), static_cast<double>(transmission_mid), static_cast<double>(transmission_high));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_material_destroy(double material)
+{
+    auto&& __result = steam_audio_material_destroy(static_cast<std::int32_t>(material));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_mesh_create_box(double x1, double y1, double z1, double x2, double y2, double z2, double material)
+{
+    auto&& __result = steam_audio_mesh_create_box(static_cast<double>(x1), static_cast<double>(y1), static_cast<double>(z1), static_cast<double>(x2), static_cast<double>(y2), static_cast<double>(z2), static_cast<std::int32_t>(material));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_mesh_create_buffer(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: data, type: Buffer
+    gm::wire::GMBuffer data = __buffer_queue.front();
+    __buffer_queue.pop();
+
+    // field: offset, type: Int32
+    std::int32_t offset = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: vertex_count, type: Int32
+    std::int32_t vertex_count = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: stride, type: Int32
+    std::int32_t stride = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: position_offset, type: Int32
+    std::int32_t position_offset = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: material, type: Int32
+    std::int32_t material = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    auto&& __result = steam_audio_mesh_create_buffer(data, offset, vertex_count, stride, position_offset, material);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_mesh_create_instance(double mesh)
+{
+    auto&& __result = steam_audio_mesh_create_instance(static_cast<std::int32_t>(mesh));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_mesh_set_transform(double mesh, double x, double y, double z, double xrotation, double yrotation, double zrotation, double xscale, double yscale, double zscale)
+{
+    auto&& __result = steam_audio_mesh_set_transform(static_cast<std::int32_t>(mesh), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), static_cast<double>(xrotation), static_cast<double>(yrotation), static_cast<double>(zrotation), static_cast<double>(xscale), static_cast<double>(yscale), static_cast<double>(zscale));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_mesh_set_material(double mesh, double material)
+{
+    auto&& __result = steam_audio_mesh_set_material(static_cast<std::int32_t>(mesh), static_cast<std::int32_t>(material));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_mesh_set_enabled(double mesh, double enabled)
+{
+    auto&& __result = steam_audio_mesh_set_enabled(static_cast<std::int32_t>(mesh), static_cast<bool>(enabled));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_mesh_destroy(double mesh)
+{
+    auto&& __result = steam_audio_mesh_destroy(static_cast<std::int32_t>(mesh));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_scene_clear()
+{
+    auto&& __result = steam_audio_scene_clear();
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_scene_is_ready()
+{
+    auto&& __result = steam_audio_scene_is_ready();
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_source_set_occlusion(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: source, type: Int32
+    std::int32_t source = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: mode, type: enum SteamAudioOcclusion
+    gm_enums::SteamAudioOcclusion mode = gm::wire::codec::readValue<gm_enums::SteamAudioOcclusion>(__br);
+
+    // field: radius, type: Float64
+    double radius = gm::wire::codec::readValue<double>(__br);
+
+    // field: samples, type: Int32
+    std::int32_t samples = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    auto&& __result = steam_audio_source_set_occlusion(source, mode, radius, samples);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_source_set_transmission(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: source, type: Int32
+    std::int32_t source = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: mode, type: enum SteamAudioTransmission
+    gm_enums::SteamAudioTransmission mode = gm::wire::codec::readValue<gm_enums::SteamAudioTransmission>(__br);
+
+    // field: max_walls, type: Int32
+    std::int32_t max_walls = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    auto&& __result = steam_audio_source_set_transmission(source, mode, max_walls);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_reflections_start(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: settings, type: optional<struct SteamAudioReflectionSettings>
+    std::optional<gm_structs::SteamAudioReflectionSettings> settings = gm::wire::codec::readOptional<gm_structs::SteamAudioReflectionSettings>(__br);
+
+    auto&& __result = steam_audio_reflections_start(settings);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_reflections_stop()
+{
+    auto&& __result = steam_audio_reflections_stop();
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_reflections_set_volume(double volume)
+{
+    auto&& __result = steam_audio_reflections_set_volume(static_cast<double>(volume));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_reverb_set_mode(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: mode, type: enum SteamAudioReflections
+    gm_enums::SteamAudioReflections mode = gm::wire::codec::readValue<gm_enums::SteamAudioReflections>(__br);
+
+    auto&& __result = steam_audio_reverb_set_mode(mode);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_reverb_get_info(char* __ret_buffer, double __ret_buffer_length)
+{
+    auto&& __result = steam_audio_reverb_get_info();
+    gm::byteio::BufferWriter __bw{__ret_buffer, static_cast<size_t>(__ret_buffer_length)};
+
+    // return: __result, type: optional<struct SteamAudioReverbInfo>
+    gm::wire::codec::writeValue(__bw, __result);
+    return 0;
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_source_set_reverb(double source, double level)
+{
+    auto&& __result = steam_audio_source_set_reverb(static_cast<std::int32_t>(source), static_cast<double>(level));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_source_set_reflections(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: source, type: Int32
+    std::int32_t source = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: mode, type: enum SteamAudioReflections
+    gm_enums::SteamAudioReflections mode = gm::wire::codec::readValue<gm_enums::SteamAudioReflections>(__br);
+
+    // field: level, type: Float64
+    double level = gm::wire::codec::readValue<double>(__br);
+
+    auto&& __result = steam_audio_source_set_reflections(source, mode, level);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_source_set_pathing(double source, double enabled, double level)
+{
+    auto&& __result = steam_audio_source_set_pathing(static_cast<std::int32_t>(source), static_cast<bool>(enabled), static_cast<double>(level));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_create()
+{
+    auto&& __result = steam_audio_probes_create();
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_add(double probes, double x, double y, double z, double radius)
+{
+    auto&& __result = steam_audio_probes_add(static_cast<std::int32_t>(probes), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), static_cast<double>(radius));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_add_floor(double probes, double x1, double y1, double z1, double x2, double y2, double z2, double spacing, double height, double up_x, double up_y, double up_z)
+{
+    auto&& __result = steam_audio_probes_add_floor(static_cast<std::int32_t>(probes), static_cast<double>(x1), static_cast<double>(y1), static_cast<double>(z1), static_cast<double>(x2), static_cast<double>(y2), static_cast<double>(z2), static_cast<double>(spacing), static_cast<double>(height), static_cast<double>(up_x), static_cast<double>(up_y), static_cast<double>(up_z));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_add_source_point(double probes, double x, double y, double z, double radius)
+{
+    auto&& __result = steam_audio_probes_add_source_point(static_cast<std::int32_t>(probes), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), static_cast<double>(radius));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_get_count(double probes)
+{
+    auto&& __result = steam_audio_probes_get_count(static_cast<std::int32_t>(probes));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_get_position(double probes, double index, char* __ret_buffer, double __ret_buffer_length)
+{
+    auto&& __result = steam_audio_probes_get_position(static_cast<std::int32_t>(probes), static_cast<std::int32_t>(index));
+    gm::byteio::BufferWriter __bw{__ret_buffer, static_cast<size_t>(__ret_buffer_length)};
+
+    // return: __result, type: optional<struct SteamAudioPosition>
+    gm::wire::codec::writeValue(__bw, __result);
+    return 0;
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_bake(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: probes, type: Int32
+    std::int32_t probes = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: settings, type: optional<struct SteamAudioBakeSettings>
+    std::optional<gm_structs::SteamAudioBakeSettings> settings = gm::wire::codec::readOptional<gm_structs::SteamAudioBakeSettings>(__br);
+
+    // field: on_progress, type: optional<Function>
+    std::optional<gm::wire::GMFunction> on_progress = std::nullopt;
+    if (gm::wire::codec::readValue<bool>(__br))
+    {
+        on_progress = gm::wire::codec::readFunction(__br, &__dispatch_queue);
+    }
+
+    // field: on_done, type: Function
+    gm::wire::GMFunction on_done = gm::wire::codec::readFunction(__br, &__dispatch_queue);
+
+    auto&& __result = steam_audio_probes_bake(probes, settings, on_progress, on_done);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_bake_cancel()
+{
+    auto&& __result = steam_audio_bake_cancel();
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_use(double probes, double enabled)
+{
+    auto&& __result = steam_audio_probes_use(static_cast<std::int32_t>(probes), static_cast<bool>(enabled));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_save(double probes, char* path)
+{
+    auto&& __result = steam_audio_probes_save(static_cast<std::int32_t>(probes), path);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_load(char* path)
+{
+    auto&& __result = steam_audio_probes_load(path);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_load_buffer(char* __arg_buffer, double __arg_buffer_length)
+{
+    gm::byteio::BufferReader __br{__arg_buffer, static_cast<size_t>(__arg_buffer_length)};
+
+    // field: data, type: Buffer
+    gm::wire::GMBuffer data = __buffer_queue.front();
+    __buffer_queue.pop();
+
+    // field: offset, type: Int32
+    std::int32_t offset = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    // field: size, type: Int32
+    std::int32_t size = gm::wire::codec::readValue<std::int32_t>(__br);
+
+    auto&& __result = steam_audio_probes_load_buffer(data, offset, size);
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE__steam_audio_probes_destroy(double probes)
+{
+    auto&& __result = steam_audio_probes_destroy(static_cast<std::int32_t>(probes));
+    return static_cast<double>(__result);
+}
+
+GMEXPORT double __EXT_NATIVE____steam_audio_check_library()
+{
+    auto&& __result = __steam_audio_check_library();
+    return static_cast<double>(__result);
 }
 

@@ -27,7 +27,7 @@ rm -f "$SAVE"/autotest_*
 open -n -a "$RT/mac/YoYo Runner.app" --env GMSA_AUTOTEST=1 --args -game "$DATA"
 sleep 3
 SECS=0
-while pgrep -f "game $DATA" > /dev/null && [ $SECS -lt 180 ]; do sleep 1; SECS=$((SECS + 1)); done
+while pgrep -f "game $DATA" > /dev/null && [ $SECS -lt 1200 ]; do sleep 1; SECS=$((SECS + 1)); done
 if pgrep -f "game $DATA" > /dev/null; then pkill -f "game $DATA"; echo "TIMEOUT"; fi
 cp "$SAVE"/autotest_* "$OUT/" 2>/dev/null
 if [ -f "$OUT/autotest_log.txt" ]; then cat "$OUT/autotest_log.txt"

@@ -37,3 +37,10 @@ endif()
 
 target_sources(${PROJECT_NAME} PRIVATE ${TARGET_SRCS})
 target_include_directories(${PROJECT_NAME} PRIVATE "${SRC_DIR}" "${SRC_DIR}/native")
+
+# no folder names of the building machine in the compiled files
+if(MSVC)
+  target_link_options(${PROJECT_NAME} PRIVATE /PDBALTPATH:%_PDB%)
+else()
+  target_compile_options(${PROJECT_NAME} PRIVATE "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
+endif()

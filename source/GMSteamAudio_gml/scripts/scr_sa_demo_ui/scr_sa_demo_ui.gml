@@ -156,3 +156,25 @@ function sa_check(_result, _what)
     }
     return _result;
 }
+
+// ---- big text and buttons, easy to read and press on a phone (set the font fnt_sa_demo first)
+
+function sa_big_text(_x, _y, _text, _col = SA_COL_TEXT, _halign = fa_left, _scale = 0.6)
+{
+    draw_set_halign(_halign);
+    draw_set_valign(fa_top);
+    draw_set_colour(_col);
+    draw_text_transformed(_x, _y, _text, _scale, _scale, 0);
+    draw_set_halign(fa_left);
+}
+
+/// Returns true on the frame it is pressed. `_on` draws it highlighted
+function sa_big_button(_x, _y, _w, _h, _label, _on = false)
+{
+    var _hot = sa_ui_mouse_in(_x, _y, _x + _w, _y + _h);
+    draw_set_colour(_on ? SA_COL_ACCENT : (_hot ? SA_COL_BTN_HOT : SA_COL_BTN));
+    draw_roundrect_ext(_x, _y, _x + _w, _y + _h, 10, 10, false);
+    var _s = min(0.65, (_w - 12) / max(1, string_width(_label)));
+    sa_big_text(_x + _w / 2, _y + (_h - string_height("A") * _s) / 2, _label, _on ? c_black : SA_COL_TEXT, fa_center, _s);
+    return _hot && mouse_check_button_pressed(mb_left);
+}

@@ -5,4 +5,5 @@ pages = [
     ["Directivity",              rm_sa_directivity, "A speaker that sounds louder in front: dipole weight / power, drawn as a polar pattern."],
     ["3D scene",                 rm_sa_scene,       "Walk with WASD among looping emitters; click for one-shots (play_at) with end callbacks."],
     ["Sounds & playback",        rm_sa_sounds,      "Load WAV/OGG/MP3/FLAC (sync, async, from a buffer), pitch, seek, loop, pause; output devices."],
+    ["Walls and echo",           rm_sa_walls,       "Two rooms and a door: pick what the walls are made of, open the door, hear the echo and the way round."],
 ];

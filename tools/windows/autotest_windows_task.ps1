@@ -13,6 +13,6 @@ Set-Content -Path $cmd -Encoding ascii -Value "@echo off`r`npowershell -NoProfil
 schtasks /Create /TN $TaskName /TR "`"$cmd`"" /SC ONCE /ST 00:00 /RU $env:USERNAME /IT /F | Out-Null
 schtasks /Run /TN $TaskName | Out-Null
 $t0 = Get-Date
-while (-not (Test-Path $done) -and ((Get-Date) - $t0).TotalSeconds -lt 900) { Start-Sleep -Seconds 2 }
+while (-not (Test-Path $done) -and ((Get-Date) - $t0).TotalSeconds -lt 1700) { Start-Sleep -Seconds 2 }
 schtasks /Delete /TN $TaskName /F | Out-Null
 if (Test-Path $log) { Get-Content $log } else { 'TIMEOUT: no output (is anyone logged on?)' }

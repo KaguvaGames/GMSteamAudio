@@ -77,6 +77,11 @@ They are in the repository. To build them again, download `steamaudio_4.8.1.zip`
 `linux-clang-x64-release`, `ios-xcframework-native-release`). Windows also has `tools/windows/sa_build.ps1`, Android
 `tools/windows/sa_android.ps1`.
 
+## Support
+
+GMSteamAudio is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licence
 
 GMSteamAudio: free to use, also in games you sell. Your game's credits must say "Uses GMSteamAudio by Kaguva Games". See [LICENSE](LICENSE).

@@ -32,7 +32,8 @@ To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` a
 The test measures the sound itself: what a wall takes away in low, middle and high tones, that an open door gives it back, how long
 rooms echo, and that nothing clicks while things move. It also tries wrong calls, broken files and cleaning up.
 
-**Not tried:** no person has judged how it sounds yet. The recordings of the test (`autotest_*.wav` in the save folder) are made for that.
+**Listened to:** a person used the demo for about 4 minutes on the Pixel 9 with Bluetooth headphones (2026-12-23): "clean", no complaints.
+No one has judged the direction, the door or the echo one by one yet, and no one has listened on an iPhone. The recordings of the test (`autotest_*.wav` in the save folder) are made for that.
 Bluetooth headphones add 150-300 ms of delay of their own: the sound follows a moving source a moment late. Turn off their own spatial audio, or the sound gets placed twice.
 
 ## Processor time

@@ -25,7 +25,7 @@ To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` a
 | Windows x64 | 240 checks pass, also together with GMRender3D and GMJolt in one project. Without `phonon.dll` the game starts and gets a clear error |
 | macOS (Apple silicon and Intel in one file) | 240 pass on an M1. No Intel Mac |
 | Linux x64 | 240 pass on Ubuntu 24.04 |
-| iOS 15 and newer | 240 pass on the simulator (arm64, Steam Audio's library re-marked for it) |
+| iOS 15 and newer | 240 pass on a real iPhone 13 (2026-12-23) and on the simulator (arm64, Steam Audio's library re-marked for it) |
 | Android (arm64, armv7, x86_64) | 240 pass on a real Pixel 9 (Android 17, 2026-12-23) and on the emulator (arm64, Android 15). The armv7 and x86_64 libraries are built, not run |
 | HTML5 | no |
 
@@ -33,7 +33,7 @@ The test measures the sound itself: what a wall takes away in low, middle and hi
 rooms echo, and that nothing clicks while things move. It also tries wrong calls, broken files and cleaning up.
 
 **Not tried:** no person has judged how it sounds yet. The recordings of the test (`autotest_*.wav` in the save folder) are made for that.
-The walls and echo have not run on a real iPhone; the rest did on an iPhone 13.
+Bluetooth headphones add 150-300 ms of delay of their own: the sound follows a moving source a moment late. Turn off their own spatial audio, or the sound gets placed twice.
 
 ## Processor time
 
@@ -54,6 +54,10 @@ How much of one processor core it takes while the player walks, in a room with 6
 | walls + `Parametric`, `Low`, the room's echo | 19% | 30% | 44% |
 | walls + `Parametric`, `Low`, own echo of each (8 at most) | 18% | 51% | 63% |
 | walls + `Convolution`, `Medium`, the room's echo | 66% | 72% | 88% |
+| **iPhone 13 (real phone)**: walls only | 0.3% | 2% | 9% |
+| walls + `Parametric`, `Low`, the room's echo | 7% | 9% | 17% |
+| walls + `Parametric`, `Low`, own echo of each (8 at most) | 7% | 26% | 33% |
+| walls + `Convolution`, `Medium`, the room's echo | 31% | 33% | 40% |
 | **Android emulator on the same M1**: walls only | 0.8% | 4% | 15% |
 | walls + `Parametric`, `Low`, the room's echo | 8% | 11% | 23% |
 | walls + `Parametric`, `Low`, own echo of each (8 at most) | 9% | 31% | 40% |

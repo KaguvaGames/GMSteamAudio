@@ -20,20 +20,20 @@ To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` a
 
 ## Platforms
 
-| Platform | The demo's own test, 2026-12-19 and 20 |
+| Platform | The demo's own test, 2026-12-19 to 23 |
 |---|---|
 | Windows x64 | 240 checks pass, also together with GMRender3D and GMJolt in one project. Without `phonon.dll` the game starts and gets a clear error |
 | macOS (Apple silicon and Intel in one file) | 240 pass on an M1. No Intel Mac |
 | Linux x64 | 240 pass on Ubuntu 24.04 |
 | iOS 15 and newer | 240 pass on the simulator (arm64, Steam Audio's library re-marked for it) |
-| Android (arm64, armv7, x86_64) | 240 pass on the emulator (arm64, Android 15). The armv7 and x86_64 libraries are built, not run |
+| Android (arm64, armv7, x86_64) | 240 pass on a real Pixel 9 (Android 17, 2026-12-23) and on the emulator (arm64, Android 15). The armv7 and x86_64 libraries are built, not run |
 | HTML5 | no |
 
 The test measures the sound itself: what a wall takes away in low, middle and high tones, that an open door gives it back, how long
 rooms echo, and that nothing clicks while things move. It also tries wrong calls, broken files and cleaning up.
 
 **Not tried:** no person has judged how it sounds yet. The recordings of the test (`autotest_*.wav` in the save folder) are made for that.
-No real Android phone. The walls and echo have not run on a real iPhone; the rest did on an iPhone 13.
+The walls and echo have not run on a real iPhone; the rest did on an iPhone 13.
 
 ## Processor time
 
@@ -50,12 +50,16 @@ How much of one processor core it takes while the player walks, in a room with 6
 | walls + `Parametric`, `Low`, the room's echo | 6% | 9% | 15% |
 | walls + `Parametric`, `Low`, own echo of each (8 at most) | 7% | 24% | 31% |
 | walls + `Convolution`, `Medium`, the room's echo | 28% | 30% | 37% |
+| **Pixel 9 (real phone)**: walls only | 0.9% | 4% | 16% |
+| walls + `Parametric`, `Low`, the room's echo | 19% | 30% | 44% |
+| walls + `Parametric`, `Low`, own echo of each (8 at most) | 18% | 51% | 63% |
+| walls + `Convolution`, `Medium`, the room's echo | 66% | 72% | 88% |
 | **Android emulator on the same M1**: walls only | 0.8% | 4% | 15% |
 | walls + `Parametric`, `Low`, the room's echo | 8% | 11% | 23% |
 | walls + `Parametric`, `Low`, own echo of each (8 at most) | 9% | 31% | 40% |
 | walls + `Convolution`, `Medium`, the room's echo | 34% | 39% | 50% |
 
-The emulator runs on the Mac's own processor, so a real phone, above all a cheap one, will need more than its rows say.
+The emulator runs on the Mac's own processor and needs about half of what the Pixel 9 does. A cheaper phone will need more than the Pixel: keep `Parametric` there.
 
 When nothing moves, the echo is not worked out again and its part falls to nearly nothing. Baked echo does not need it at all.
 

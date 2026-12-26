@@ -18,6 +18,20 @@ Start with the [guide](docs/GUIDE.md); [docs/FUNCTIONS.md](docs/FUNCTIONS.md) li
 To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` and the scripts `GMSteamAudio_API`,
 `GMSteamAudio_Helpers` and `ExtensionCore_api`.
 
+## When to use it
+
+**A good choice for:**
+
+- 3D games where walls and doors block sound and each room has its own echo.
+- Horror and stealth games, where players listen for where a sound comes from, best with headphones.
+- Sound that comes round a corner through the open door instead of through the wall.
+
+**Better with something else:**
+
+- Sounds that only get quieter with distance and move left or right: GameMaker's audio emitters do that with no extension.
+- Web games: it doesn't run in HTML5, but GameMaker's own audio emitters do.
+- Cheap phones: the best echo took 66% of a processor core on a Pixel 9, so use the simple echo or only the walls.
+
 ## Platforms
 
 | Platform | The demo's own test, 2026-12-19 to 23 |

@@ -18,6 +18,7 @@ cd "$WORK"
     "--cache=$WORK/cache" "--temp=$WORK/temp" "--of=$BIN/game.ios" "--tf=$BIN/game.zip" -r=VM -- mac PackageZip > "$OUT/igor.log" 2>&1
 DATA="$BIN/assets/game.ios"
 if [ ! -f "$DATA" ]; then echo "COMPILE FAILED"; grep -E "Error|error" "$OUT/igor.log" | head -30; tail -15 "$OUT/igor.log"; exit 1; fi
+if grep -q "Error : gml" "$OUT/igor.log"; then echo "COMPILE ERRORS"; grep "Error : gml" "$OUT/igor.log" | sort -u | head -20; exit 1; fi
 echo "build ok"
 ls "$BIN" | grep -i dylib | sed 's/^/  bin: /'
 # The runner needs the data beside the build's other files (options.ini, the extension's dylibs)

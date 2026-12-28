@@ -11,6 +11,8 @@ if (testing)
     exit;
 }
 
+if (global.sa_show && room == rm_sa_menu && global.sa_ok) { room_goto(rm_sa_house); exit; }
+
 if (keyboard_check_pressed(vk_escape))
 {
     if (room != rm_sa_menu) room_goto(rm_sa_menu);

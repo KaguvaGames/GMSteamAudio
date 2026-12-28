@@ -12,8 +12,14 @@
 
 The walls and the echo are worked out on their own threads; the game never waits for them.
 
+![The demo's house: a fox hears music through a door, a fountain on tiles and a cat in a hall of stone](docs/pictures/house.jpg)
+
 Start with the [guide](docs/GUIDE.md); [docs/FUNCTIONS.md](docs/FUNCTIONS.md) lists every function. Open
-`source/GMSteamAudio_gml/GMSteamAudio.yyp` for the demo. Its page "Walls and echo" has two rooms, a door and a choice of walls.
+`source/GMSteamAudio_gml/GMSteamAudio.yyp` for the demo. Its page "The house" lets a fox walk through
+a whole house with music behind a door, a fountain, a cat in a hall of stone and rain at the window: tap where it should go, and listen with
+headphones. The rings on the floor show the way of the sound, drawn much slower than sound travels; what you hear is Steam Audio's work. The house was tried on
+macOS and Windows (2026-12-28), not yet on the other platforms.
+"Walls and echo" has two rooms, a door and a choice of walls.
 
 To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` and the scripts `GMSteamAudio_API`,
 `GMSteamAudio_Helpers` and `ExtensionCore_api`.

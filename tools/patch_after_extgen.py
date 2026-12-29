@@ -17,7 +17,7 @@ if 'CMAKE_OSX_DEPLOYMENT_TARGET=15.0' not in t:
     write(p, t)
     print('iOS minimum version:', n, 'places')
 
-# 2. ExtensionCore: callbacks on HTML5. The same version as in the other Kaguva Games extensions, so they share one copy in a project
+# 2. ExtensionCore: callbacks on HTML5. The same version as in the other Kaguva extensions, so they share one copy in a project
 subprocess.run(['perl', str(R / 'tools/patch_extcore_web.pl'), str(G / 'scripts/ExtensionCore_api/ExtensionCore_api.gml')], check=True)
 
 # 3. Library missing or blocked: GameMaker's external functions then return 0 and leave the return buffer as it was, so

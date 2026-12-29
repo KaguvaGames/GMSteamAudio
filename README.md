@@ -108,10 +108,10 @@ They are in the repository. To build them again, download `steamaudio_4.8.1.zip`
 
 ## Support
 
-GMSteamAudio is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMSteamAudio is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licence
 
-GMSteamAudio: free to use, also in games you sell. Your game's credits must say "Uses GMSteamAudio by Kaguva Games". See [LICENSE](LICENSE).
+GMSteamAudio: free to use, also in games you sell. Your game's credits must say "Uses GMSteamAudio by Kaguva". See [LICENSE](LICENSE).
 Steam Audio: Apache License 2.0, Copyright 2017-2023 Valve Corporation. The other parts: [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt).

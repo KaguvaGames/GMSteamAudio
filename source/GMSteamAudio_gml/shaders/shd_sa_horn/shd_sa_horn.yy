@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_sa_horn",
+  "name":"shd_sa_horn",
+  "parent":{"name":"Scripts","path":"folders/Demo/Scripts.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

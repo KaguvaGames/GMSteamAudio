@@ -18,8 +18,12 @@ Start with the [guide](docs/GUIDE.md); [docs/FUNCTIONS.md](docs/FUNCTIONS.md) li
 `source/GMSteamAudio_gml/GMSteamAudio.yyp` for the demo. Its page "The house" lets a fox walk through
 a whole house with music behind a door, a fountain, a cat in a hall of stone and rain at the window: tap where it should go, and listen with
 headphones. The rings on the floor show the way of the sound, drawn much slower than sound travels; what you hear is Steam Audio's work. The house was tried on
-macOS and Windows (2026-12-28), not yet on the other platforms.
+macOS and Windows (2026-12-28) and on Linux (2027-01-01), not yet on phones.
 "Walls and echo" has two rooms, a door and a choice of walls.
+
+Four small scenes show one thing each: a bee flies round your head (HRTF), a bell rings in a cathedral (echo), a gramophone turns on a stage
+(directivity), and a fox walks through a wood with 64 sounds at once. Play them with the mouse or a finger. Their sounds come from
+`tools/make_scene_sounds.py` and `tools/make_house_sounds.py`. The circles of sound are drawn much slower than sound travels.
 
 To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` and the scripts `GMSteamAudio_API`,
 `GMSteamAudio_Helpers` and `ExtensionCore_api`.
@@ -48,6 +52,8 @@ To use it in your game, copy the extensions `GMSteamAudio` and `ExtensionCore` a
 | iOS 15 and newer | 240 pass on a real iPhone 13 (2026-12-23) and on the simulator (arm64, Steam Audio's library re-marked for it) |
 | Android (arm64, armv7, x86_64) | 240 pass on a real Pixel 9 (Android 17, 2026-12-23) and on the emulator (arm64, Android 15). The armv7 and x86_64 libraries are built, not run |
 | HTML5 | no |
+
+The four small scenes (2027-01-01) ran on Windows, macOS and Linux; there the 240 checks passed again with them in the demo. They have not run on phones yet.
 
 The test measures the sound itself: what a wall takes away in low, middle and high tones, that an open door gives it back, how long
 rooms echo, and that nothing clicks while things move. It also tries wrong calls, broken files and cleaning up.

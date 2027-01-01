@@ -57,6 +57,7 @@ function SaHouse(_offline = false) constructor
     sounds = [];
     ready = false;              // the ways round the corners are baked
     zoom = 0;
+    own_camera = 0; eye = [0, 9, 9]; look = [7, 0, 5];      // a film may place the camera itself
     info = array_create(4, undefined);
     canvas = -1;
     ways = -1;
@@ -108,7 +109,7 @@ function SaHouse(_offline = false) constructor
     rain = __make("rain", -0.9, 1.2, 7, true, 4);
     hinge = __make("door", 6, 1, 3, false, 1.2);
     steps = __make("step", 0, 0, 0, false, 0.25);
-    var _echo = [music, water, cat, rain, hinge];
+    var _echo = [music, water, cat, rain, hinge, steps];
     for (var _i = 0; _i < array_length(_echo); _i++) steam_audio_source_set_reflections(_echo[_i], SteamAudioReflections.Realtime, 1);
 
     // ---- sound that comes round the corners: places all over the house, baked with the door open
@@ -362,18 +363,15 @@ function SaHouse(_offline = false) constructor
         _set("u_who", fox.x, fox.z, -degtorad(fox.angle), fox.step);
         _set("u_door", door, 1, cat_ago, cat_ago < 0.9 ? sin(cat_ago / 0.9 * pi) : 0);
         _set("u_heard", strength(0), strength(1), strength(2), strength(3));
+        _set("u_eye", eye[0], eye[1], eye[2], own_camera);
+        shader_set_uniform_f(shader_get_uniform(shd_sa_house, "u_look"), look[0], look[1], look[2]);
         _set("u_beat", time, SA_HOUSE_BEAT, way_w, way_h);
         var _stage = shader_get_sampler_index(shd_sa_house, "u_way");
         texture_set_stage(_stage, surface_get_texture(ways));
         gpu_set_tex_filter_ext(_stage, false);
         gpu_set_tex_repeat_ext(_stage, false);
         gpu_set_blendenable(false);
-        draw_primitive_begin_texture(pr_trianglestrip, -1);
-        draw_vertex_texture(0, 0, 0, 0);
-        draw_vertex_texture(_pixels, 0, 1, 0);
-        draw_vertex_texture(0, surface_get_height(canvas), 0, 1);
-        draw_vertex_texture(_pixels, surface_get_height(canvas), 1, 1);
-        draw_primitive_end();
+        sa_draw_strips(_pixels, surface_get_height(canvas));
         gpu_set_blendenable(true);
         shader_reset();
         surface_reset_target();

@@ -7,6 +7,8 @@ uniform vec4 u_who;      // the fox: x, z, the way it looks (radians), walking (
 uniform vec4 u_door;     // how far the door is open (0..1), waves drawn (0..1), when the cat last meowed (seconds ago), the cat's mouth
 uniform vec4 u_heard;    // how loud the fox hears: music, water, cat, rain
 uniform vec4 u_beat;     // seconds since the music began, seconds per beat, size of the way picture in cells x, y
+uniform vec4 u_eye;      // another camera: where it is, and how much of it (0: the one above)
+uniform vec3 u_look;     // ... and where it looks
 uniform sampler2D u_way;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -438,6 +440,8 @@ void main() {
     vec2 uv = (vec2(v_uv.x, 1.0 - v_uv.y) * 2.0 - 1.0) * vec2(u_view.x, 1.0);
     vec3 look = mix(vec3(7.0 + u_view.z * 0.55, 0.1, 4.75), vec3(u_who.x, 0.3, u_who.y), u_view.w * 0.9);
     vec3 ro = look + normalize(vec3(u_view.z * 0.16, 1.30, 0.92)) * mix(17.0, 8.5, u_view.w);
+    ro = mix(ro, u_eye.xyz, u_eye.w);       // a camera of its own, for the films
+    look = mix(look, u_look, u_eye.w);
     vec3 f = normalize(look - ro);
     vec3 r = normalize(cross(f, vec3(0.0, 1.0, 0.0)));
     vec3 u = cross(r, f);

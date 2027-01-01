@@ -9,6 +9,10 @@
 - `src/native/GMSteamAudio_native.cpp`: checks arguments, calls the engine. `sa_engine.cpp`: device, mixing, direct sound and
   walls. `sa_echo.cpp`: echo, paths, probes, baking. `sa_scene.cpp`: walls, materials, files.
 - `scripts/GMSteamAudio_Helpers`: the two functions written in GML. Ship it with the extension.
+- `scripts/scr_sa_scenes`: the bee, the cathedral, the horn and the wood (room `rm_sa_show`, `global.sa_page`). A shader draws each (`shd_sa_*`).
+  Places that both the shader and the code need (the mushrooms) come from sums with whole numbers, so that both agree.
+- `scripts/scr_sa_film`: `GMSA_SHOW=clip-<name>[-<one picture in N>]` writes a film with its sound: one step of 1/60 second per picture, 800 samples
+  rendered offline for it. Names: bee, church, horn, forest, door, steps, rain, tour.
 - `scripts/scr_sa_autotest`: the self-test. It renders into a buffer (`settings.offline`) and measures.
 
 ## How it works

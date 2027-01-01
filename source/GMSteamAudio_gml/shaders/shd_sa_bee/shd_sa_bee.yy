@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_sa_bee",
+  "name":"shd_sa_bee",
+  "parent":{"name":"Scripts","path":"folders/Demo/Scripts.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}
